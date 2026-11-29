@@ -1,0 +1,112 @@
+#!/usr/bin/python3
+"""Native orthographic atlas. Coordinates are longitude, latitude in degrees."""
+import datetime
+import json
+import math
+import pathlib
+import queue
+import threading
+import tkinter as tk
+import urllib.request
+
+DATA = pathlib.Path('/usr/share/stark/orbit/countries.json')
+
+def vector(lon, lat):
+    lon, lat = map(math.radians, (lon, lat))
+    return math.cos(lat)*math.cos(lon), math.cos(lat)*math.sin(lon), math.sin(lat)
+
+def main():
+    countries = json.loads(DATA.read_text())
+    rings = [[vector(*point) for point in ring] for _, polygons in countries for ring in polygons]
+    grid = [[vector(x,y) for y in range(-90,91,5)] for x in range(-180,180,30)]
+    grid += [[vector(x,y) for x in range(-180,181,5)] for y in range(-60,61,30)]
+    root = tk.Tk()
+    root.title('Stark Orbit')
+    root.geometry('840x540')
+    root.configure(bg='#09151c')
+    status = tk.StringVar(value='Offline atlas   /   Drag to rotate')
+    tk.Label(root,text='S T A R K   /   O R B I T',bg='#09151c',fg='#71e2f1',anchor='w',padx=16).pack(fill='x')
+    c = tk.Canvas(root,bg='#050a0e',highlightthickness=0)
+    c.pack(fill='both',expand=True)
+    lon, lat = 78., 20.
+    marker = None
+    scheduled = False
+    def draw():
+        nonlocal scheduled
+        scheduled = False
+        c.delete('all')
+        w,h=c.winfo_width(),c.winfo_height()
+        r=max(1,min(w,h)*.45)
+        a,b=map(math.radians,(lon,lat))
+        ca,sa,cb,sb=math.cos(a),math.sin(a),math.cos(b),math.sin(b)
+        def project(v):
+            x,y,z=v
+            front=x*ca+y*sa
+            return w/2+r*(y*ca-x*sa), h/2-r*(z*cb-front*sb), front*cb+z*sb
+        c.create_oval(w/2-r,h/2-r,w/2+r,h/2+r,fill='#0d202a',outline='#268799')
+        for paths,color in [(grid,'#173943'),(rings,'#55b6c0')]:
+            for path in paths:
+                points=[]
+                for v in path:
+                    x,y,depth=project(v)
+                    if depth>=0:
+                        points.extend((x,y))
+                    else:
+                        if len(points)>=4:c.create_line(points,fill=color)
+                        points=[]
+                if len(points)>=4:c.create_line(points,fill=color)
+        if marker:
+            x,y,d=project(vector(*marker))
+            if d>=0:
+                c.create_oval(x-4,y-4,x+4,y+4,fill='#ffbf68')
+                c.create_text(x+8,y,text='ISS',anchor='w',fill='#ffbf68')
+    def redraw(*_):
+        nonlocal scheduled
+        if not scheduled:
+            scheduled=True
+            root.after(65,draw)
+    previous=[0,0]
+    def press(e):
+        previous[:]=[e.x,e.y]
+    def drag(e):
+        nonlocal lon,lat
+        lon=(lon-(e.x-previous[0])*.45)%360
+        lat=max(-89,min(89,lat+(e.y-previous[1])*.45))
+        press(e)
+        redraw()
+    results=queue.Queue()
+    def fetch():
+        try:
+            with urllib.request.urlopen('https://api.wheretheiss.at/v1/satellites/25544',timeout=8) as response:
+                data=json.load(response)
+            point=float(data['longitude']),float(data['latitude'])
+            if not (-180<=point[0]<=180 and -90<=point[1]<=90):raise ValueError()
+            stamp=datetime.datetime.fromtimestamp(data['timestamp'],datetime.timezone.utc)
+            results.put((point,stamp.strftime('ISS position   /   %Y-%m-%d %H:%M:%S UTC')))
+        except Exception:
+            results.put((None,'ISS feed unavailable   /   Offline atlas'))
+    def poll():
+        nonlocal marker,lon,lat
+        try: marker,message=results.get_nowait()
+        except queue.Empty:
+            root.after(150,poll)
+            return
+        if marker:lon,lat=marker
+        status.set(message)
+        button.config(state='normal')
+        redraw()
+    def locate():
+        status.set('Retrieving ISS position…')
+        button.config(state='disabled')
+        threading.Thread(target=fetch,daemon=True).start()
+        poll()
+    button=tk.Button(root,text='Locate ISS',command=locate)
+    button.pack(side='right')
+    tk.Label(root,textvariable=status,bg='#09151c',fg='#9bbbc4').pack(side='left')
+    c.bind('<Configure>',redraw)
+    c.bind('<ButtonPress-1>',press)
+    c.bind('<B1-Motion>',drag)
+    root.mainloop()
+
+if __name__=='__main__':
+    main()

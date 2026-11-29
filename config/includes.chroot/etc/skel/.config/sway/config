@@ -18,3 +18,5 @@ bar {
 bindsym $mod+h exec stark-hud
 for_window [title="STARK .*Observatory"] floating enable
 exec stark-hud
+
+bindsym $mod+g exec stark-orbit
