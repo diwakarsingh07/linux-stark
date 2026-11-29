@@ -1,0 +1,16 @@
+set $mod Mod4
+output * bg #050A0E solid_color
+font pango:DejaVu Sans Mono 10
+default_border pixel 2
+gaps inner 8
+client.focused #00F0FF #050A0E #00F0FF #008CFF #00F0FF
+bindsym $mod+Return exec foot
+bindsym $mod+d exec stark-menu
+bindsym $mod+b exec stark-browser direct
+bindsym $mod+t exec stark-browser proxy
+bindsym $mod+j exec foot stark-assistant
+bindsym $mod+Shift+q kill
+floating_modifier $mod normal
+bar {
+ swaybar_command waybar
+}
