@@ -1,5 +1,10 @@
 #!/usr/bin/python3
 """Native orthographic atlas. Coordinates are longitude, latitude in degrees."""
+import sys
+sys.path.insert(0, '/usr/share/stark/orbit')
+from orbit_layers import load_layer, hemisphere
+from PIL import ImageTk
+from tkinter import filedialog
 import datetime
 import json
 import math
@@ -30,6 +35,42 @@ def main():
     c.pack(fill='both',expand=True)
     lon, lat = 78., 20.
     marker = None
+    layer_data = {}
+    layer_info = {}
+    layer_results = queue.Queue()
+    controls = tk.Frame(root,bg='#09151c')
+    controls.pack(before=c,fill='x')
+    photos = []
+    def toggle(name, btn):
+        if name in layer_data:
+            del layer_data[name]
+            layer_info[name].set(name + ' • off')
+            redraw()
+            return
+        filename = filedialog.askopenfilename(filetypes=[('AIS CSV','*.csv')]) if name=='Ships' else None
+        if name=='Ships' and not filename:return
+        def worker():
+            try: result = load_layer(name,filename)
+            except Exception as error: result = (None,str(error))
+            layer_results.put((name,btn,result))
+        btn.config(state='disabled')
+        layer_info[name].set(name+' • loading')
+        threading.Thread(target=worker,daemon=True).start()
+    def layer_poll():
+        while not layer_results.empty():
+            name,btn,(value,label)=layer_results.get_nowait()
+            btn.config(state='normal')
+            layer_info[name].set(label if value is not None else name+' unavailable: '+label[:70])
+            if value is not None:layer_data[name]=value
+            redraw()
+        root.after(400,layer_poll)
+    for name in ('Imagery','Flights','Ships','Quakes'):
+        btn=tk.Button(controls,text=name)
+        btn.config(command=lambda n=name,b=btn:toggle(n,b))
+        btn.pack(side='left')
+        layer_info[name]=tk.StringVar(value=name+' • off')
+        tk.Label(root,textvariable=layer_info[name],bg='#09151c',fg='#9bbbc4',anchor='w').pack(before=c,fill='x')
+    layer_poll()
     scheduled = False
     def draw():
         nonlocal scheduled
@@ -44,6 +85,11 @@ def main():
             front=x*ca+y*sa
             return w/2+r*(y*ca-x*sa), h/2-r*(z*cb-front*sb), front*cb+z*sb
         c.create_oval(w/2-r,h/2-r,w/2+r,h/2+r,fill='#0d202a',outline='#268799')
+        photos.clear()
+        if 'Imagery' in layer_data:
+            photo=ImageTk.PhotoImage(hemisphere(layer_data['Imagery'],lon,lat,max(2,round(2*r))))
+            photos.append(photo)
+            c.create_image(w/2,h/2,image=photo)
         for paths,color in [(grid,'#173943'),(rings,'#55b6c0')]:
             for path in paths:
                 points=[]
@@ -55,6 +101,12 @@ def main():
                         if len(points)>=4:c.create_line(points,fill=color)
                         points=[]
                 if len(points)>=4:c.create_line(points,fill=color)
+        for name,color in [('Flights','#ffc775'),('Ships','#5baaff'),('Quakes','#fa8178')]:
+            for location,count in layer_data.get(name,{}).items():
+                x,y,d=project(vector(*location))
+                if d>0:
+                    radius=min(8,2+math.log2(count))
+                    c.create_oval(x-radius,y-radius,x+radius,y+radius,fill=color,outline='')
         if marker:
             x,y,d=project(vector(*marker))
             if d>=0:
