@@ -1,4 +1,7 @@
 import datetime as dt
+import asyncio
+import sqlite3
+from orbit_extra import archive, ships, terrain, london
 import queue
 import subprocess
 import threading
@@ -11,7 +14,8 @@ from instruments import street_map, catalogue, frames, ground_track, records, vo
 def console(root, high, focus, zoom, center):
     win=tk.Toplevel(root)
     win.title("Orbit • Instruments")
-    feeds=("Street map","Satellites","Airliners","Ferries","Transit","Traffic","News","Radar","Yosemite cam","Radio")
+    feeds=("Street map","Terrain","Satellites","Science satellites","Amateur satellites","World AIS","London traffic","Hawaii sky cam","Saved routes","Airliners","Ferries","Transit","Traffic","News","Radar","Yosemite cam","Radio")
+    groups={"Satellites":"weather","Science satellites":"science","Amateur satellites":"amateur"}
     choice=tk.StringVar(value=feeds[0])
     query=tk.StringVar()
     message=tk.StringVar(value="Select a feed and press Load")
@@ -31,9 +35,13 @@ def console(root, high, focus, zoom, center):
         quality=high.get()
         where=center()
         def work():
+            if feed=="Saved routes":return archive()
+            if feed=="World AIS":return asyncio.run(ships(quality))
+            if feed=="Terrain":return [terrain(*where,quality)]
+            if feed=="London traffic":return london()
             if feed=="Street map":return [street_map(*where,quality)]
-            if feed=="Satellites": return list(catalogue().items())
-            if feed in ("Radar","Yosemite cam","Street map"):return frames(feed,quality)
+            if feed in groups:return list(catalogue(groups[feed]).items())
+            if feed in ("Radar","Yosemite cam","Hawaii sky cam","Street map","Terrain"):return frames(feed,quality)
             if feed=="Radio":return [("FIP • Radio France","https://icecast.radiofrance.fr/fip-midfi.mp3")]
             return records(feed)
         submit(feed,work)
@@ -57,8 +65,18 @@ def console(root, high, focus, zoom, center):
                 if command in options:choice.set(options[command]);load()
                 elif command in ("zoom in","zoom out"):zoom(1 if command=="zoom in" else -1);message.set(command)
                 else:message.set("Heard: "+(command or "nothing"))
+            elif feed=="Saved routes":
+                if data:
+                    history[:]=data
+                    index.config(to=max(1,len(history)-1))
+                    index.set(0)
+                    show(0)
+                else:message.set("No recorded transport snapshots yet")
             else:
                 stamp=dt.datetime.now(dt.timezone.utc)
+                if feed in ("Ferries","Transit","Airliners","World AIS"):
+                    try:archive(feed,data,stamp)
+                    except (OSError,sqlite3.Error) as exc:detail.set("Archive unavailable: "+str(exc))
                 history.append((feed,data,stamp))
                 del history[:-(8 if high.get() else 3)]
                 index.config(to=max(1,len(history)-1))
@@ -70,7 +88,7 @@ def console(root, high, focus, zoom, center):
         if not history:return
         feed,data,stamp=history[min(int(float(i)),len(history)-1)]
         current=[feed,data,stamp]
-        message.set(f'{feed} • retrieved {stamp:%H:%M:%S UTC}')
+        message.set(f'{feed} • retrieved {stamp:%Y-%m-%d %H:%M:%S UTC}')
         picture.configure(image="")
         picture.image=None
         detail.set("")
@@ -81,11 +99,11 @@ def console(root, high, focus, zoom, center):
         if not current:return
         feed,data,_=current
         for i,row in enumerate(data):
-            name=f'Frame {i+1}' if feed in ("Radar","Yosemite cam","Street map") else row[0]
+            name=f'Frame {i+1}' if feed in ("Radar","Yosemite cam","Hawaii sky cam","Street map","Terrain") else row[0]
             if query.get().lower() in name.lower():
                 visible.append(row)
                 listing.insert("end",name)
-        if visible and feed in ("Radar","Yosemite cam","Street map"):
+        if visible and feed in ("Radar","Yosemite cam","Hawaii sky cam","Street map","Terrain"):
             listing.selection_set(0)
             select()
     def select(*_):
@@ -94,10 +112,10 @@ def console(root, high, focus, zoom, center):
         if not sel or not current:return
         row=visible[sel[0]]
         feed=current[0]
-        if feed in ("Radar","Yosemite cam","Street map"):
+        if feed in ("Radar","Yosemite cam","Hawaii sky cam","Street map","Terrain"):
             picture.image=ImageTk.PhotoImage(row)
             picture.configure(image=picture.image)
-        elif feed=="Satellites":
+        elif feed in groups:
             try:path=ground_track(row[1],current[2],120 if high.get() else 40)
             except ValueError as e:detail.set(str(e));return
             focus(row[0],path)
@@ -125,7 +143,7 @@ def console(root, high, focus, zoom, center):
         tick()
     watch=tk.BooleanVar(value=False)
     def refresh_live():
-        if watch.get() and choice.get() in ("Ferries","Transit","Airliners") and str(buttons["load"]["state"])=="normal":load()
+        if watch.get() and choice.get() in ("Ferries","Transit","Airliners","World AIS") and str(buttons["load"]["state"])=="normal":load()
         win.after(60000 if high.get() else 120000,refresh_live)
     ttk.Checkbutton(win,text="Refresh selected transport feed",variable=watch).pack()
     win.after(60000,refresh_live)

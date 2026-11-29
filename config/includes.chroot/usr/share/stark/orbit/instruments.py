@@ -11,10 +11,10 @@ from PIL import Image
 from orbit_layers import download
 
 
-def catalogue():
+def catalogue(group='weather'):
     # Weather spacecraft only. Use published orbital elements and SGP4.
     from sgp4.api import Satrec
-    raw = download("https://celestrak.org/NORAD/elements/gp.php?GROUP=weather&FORMAT=tle", 500000)
+    raw = download(f"https://celestrak.org/NORAD/elements/gp.php?GROUP={group}&FORMAT=tle", 2000000)
     lines = raw.decode().strip().splitlines()
     entries = {}
     for name, first, second in zip(lines[::3], lines[1::3], lines[2::3]):
@@ -74,6 +74,7 @@ def records(feed):
 def frames(feed, high):
     url=("https://radar.weather.gov/ridge/standard/CONUS_loop.gif" if feed=="Radar" else
          "https://pixelcaster.com/yosemite/webcams/sentinel.jpg")
+    if feed=="Hawaii sky cam":url="https://www.cfht.hawaii.edu/cloudcam2/cloudcam1/cloudcam1.jpg"
     with Image.open(io.BytesIO(download(url,20_000_000))) as image:
         images=[]
         for i in range(min(getattr(image,"n_frames",1),12 if high else 4)):
