@@ -40,6 +40,29 @@ def main():
     layer_results = queue.Queue()
     controls = tk.Frame(root,bg='#09151c')
     controls.pack(before=c,fill='x')
+    from orbit_console import console
+    high=tk.BooleanVar(value=False)
+    scale=1.
+    path=[]
+    caption=""
+    panel=None
+    def zoom(direction):
+        nonlocal scale
+        scale=max(.65,min(2.5 if high.get() else 1.65,scale*1.2**direction))
+        redraw()
+    def focus(name,points):
+        nonlocal path,caption,lon,lat
+        caption,path=name,points
+        lon,lat=points[-1] if len(points)==1 else points[0]
+        redraw()
+    def open_panel():
+        nonlocal panel
+        if panel is None or not panel.winfo_exists():panel=console(root,high,focus,zoom,lambda:(lon,lat))
+        else:panel.lift()
+    tk.Button(controls,text="Instruments",command=open_panel).pack(side="right")
+    tk.Checkbutton(controls,text="High detail",variable=high,command=lambda:zoom(0)).pack(side="right")
+    for title,direction in [("+",1),("−",-1)]:
+        tk.Button(controls,text=title,command=lambda n=direction:zoom(n)).pack(side="right")
     photos = []
     def toggle(name, btn):
         if name in layer_data:
@@ -77,7 +100,7 @@ def main():
         scheduled = False
         c.delete('all')
         w,h=c.winfo_width(),c.winfo_height()
-        r=max(1,min(w,h)*.45)
+        r=max(1,min(w,h)*.45*scale)
         a,b=map(math.radians,(lon,lat))
         ca,sa,cb,sb=math.cos(a),math.sin(a),math.cos(b),math.sin(b)
         def project(v):
@@ -87,7 +110,7 @@ def main():
         c.create_oval(w/2-r,h/2-r,w/2+r,h/2+r,fill='#0d202a',outline='#268799')
         photos.clear()
         if 'Imagery' in layer_data:
-            photo=ImageTk.PhotoImage(hemisphere(layer_data['Imagery'],lon,lat,max(2,round(2*r))))
+            photo=ImageTk.PhotoImage(hemisphere(layer_data['Imagery'],lon,lat,max(2,round(2*r)),640 if high.get() else 240))
             photos.append(photo)
             c.create_image(w/2,h/2,image=photo)
         for paths,color in [(grid,'#173943'),(rings,'#55b6c0')]:
@@ -107,6 +130,16 @@ def main():
                 if d>0:
                     radius=min(8,2+math.log2(count))
                     c.create_oval(x-radius,y-radius,x+radius,y+radius,fill=color,outline='')
+        previous_point=None
+        for i,point in enumerate(path):
+            x,y,d=project(vector(*point))
+            if d>0:
+                if previous_point:c.create_line(*previous_point,x,y,fill='#f8ca76',width=2)
+                if i==0:
+                    c.create_oval(x-3,y-3,x+3,y+3,fill='#ffbe62')
+                    c.create_text(x+6,y,text=caption,anchor='w',fill='#ffda95')
+                previous_point=(x,y)
+            else:previous_point=None
         if marker:
             x,y,d=project(vector(*marker))
             if d>=0:
@@ -116,7 +149,7 @@ def main():
         nonlocal scheduled
         if not scheduled:
             scheduled=True
-            root.after(65,draw)
+            root.after(35 if high.get() else 95,draw)
     previous=[0,0]
     def press(e):
         previous[:]=[e.x,e.y]
@@ -158,6 +191,7 @@ def main():
     c.bind('<Configure>',redraw)
     c.bind('<ButtonPress-1>',press)
     c.bind('<B1-Motion>',drag)
+    if '--instruments' in sys.argv:root.after_idle(open_panel)
     root.mainloop()
 
 if __name__=='__main__':

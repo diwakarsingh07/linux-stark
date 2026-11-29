@@ -72,9 +72,9 @@ def load_layer(name, filename=None):
         return np.array(image.convert("RGB")), f"NASA GIBS • Terra true colour • {day}"
 
 
-def hemisphere(texture, lon, lat, diameter):
+def hemisphere(texture, lon, lat, diameter, resolution=320):
     # Render at bounded resolution before scaling for display.
-    size = min(320, diameter)
+    size = min(resolution, diameter)
     axis = (np.arange(size) + .5) * 2 / size - 1
     x, y = np.meshgrid(axis, -axis)
     depth = np.sqrt(np.maximum(0, 1 - x*x - y*y))
