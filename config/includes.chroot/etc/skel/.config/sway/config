@@ -14,3 +14,7 @@ floating_modifier $mod normal
 bar {
  swaybar_command waybar
 }
+
+bindsym $mod+h exec stark-hud
+for_window [title="STARK .*Observatory"] floating enable
+exec stark-hud

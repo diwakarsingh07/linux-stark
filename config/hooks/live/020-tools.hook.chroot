@@ -1,0 +1,3 @@
+#!/bin/sh
+set -eu
+install -m 755 /usr/local/share/stark/provision-optional-tools.sh /usr/local/bin/stark-install-tools

@@ -1,4 +1,0 @@
-#!/bin/sh
-set -eu
-test -s /etc/nftables.conf
-systemctl enable nftables NetworkManager lightdm tor@default

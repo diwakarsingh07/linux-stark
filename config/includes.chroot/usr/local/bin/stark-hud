@@ -1,0 +1,58 @@
+#!/usr/bin/python3
+import pathlib
+import subprocess
+import time
+import tkinter as tk
+
+root = tk.Tk()
+root.title("STARK | Observatory")
+c = tk.Canvas(root, width=640, height=320, bg="#050A0E", highlightthickness=0)
+c.pack()
+cyan = "#00F0FF"
+coasts = [
+ [(24,65),(52,44),(98,40),(121,54),(99,67),(89,89),(75,95),(65,83),(51,79)],
+ [(82,98),(102,94),(126,105),(116,132),(98,159),(90,136)],
+ [(166,64),(186,51),(207,54),(221,44),(274,41),(308,54),(297,66),(273,71),(264,87),(246,94),(232,77),(223,91),(205,69),(189,71)],
+ [(164,79),(186,70),(209,83),(202,113),(187,136),(177,122),(173,102),(159,95)],
+ [(270,126),(294,115),(311,127),(306,140),(278,141)]]
+for polygon in coasts:
+    c.create_polygon([(2*x,y+34) for x,y in polygon],outline="#14667a",fill="#0a1d28")
+c.create_text(20,18,anchor="w",fill=cyan,text="STARK   /   LOCAL TELEMETRY")
+samples = []
+previous = None
+
+def counters():
+    net = pathlib.Path("/sys/class/net")
+    interfaces = [p for p in net.iterdir() if p.name != "lo"]
+    return [sum(int((p/"statistics"/key).read_text()) for p in interfaces)
+            for key in ("rx_bytes","tx_bytes")]
+
+def refresh():
+    global previous
+    c.delete("live")
+    now = time.monotonic()
+    try:
+        rx, tx = counters()
+        if previous:
+            dt = now-previous[0]
+            rates = [max(0,(n-old)/dt/1024) for n,old in zip((rx,tx),previous[1:])]
+            samples.append(sum(rates))
+            del samples[:-90]
+            for i in range(1,len(samples)):
+                scale = 44/max(1,max(samples))
+                c.create_line(20+(i-1)*5,258-samples[i-1]*scale,20+i*5,258-samples[i]*scale,fill=cyan,tags="live")
+            c.create_text(20,280,anchor="w",fill=cyan,text="RX %.1f   TX %.1f KiB/s" % tuple(rates),tags="live")
+        previous = now,rx,tx
+        disk = subprocess.check_output(['stark-disk'],text=True,timeout=2).strip()
+        c.create_text(325,280,anchor='w',text=disk,fill=cyan,tags='live')
+        stats = subprocess.check_output(["stark-stats"],text=True,timeout=1).strip()
+        cpu = float(stats.split()[1].strip("%"))
+        c.create_arc(535,201,612,278,start=90,extent=-max(1,3.59*cpu),style="arc",outline=cyan,width=4,tags="live")
+        c.create_text(574,240,text=f"{cpu:.0f}%",fill=cyan,tags="live")
+        c.create_text(20,302,anchor="w",text=stats,fill="#9ddcec",tags="live")
+    except (OSError,ValueError,subprocess.SubprocessError):
+        c.create_text(20,302,anchor="w",text="Telemetry unavailable",fill="#ffb34d",tags="live")
+    root.after(1750,refresh)
+
+refresh()
+root.mainloop()
