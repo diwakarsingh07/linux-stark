@@ -1,5 +1,8 @@
 name: Build Stark live ISO
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    branches: [build/tor-device-protection]
 permissions:
   contents: read
 jobs:
