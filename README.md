@@ -1,4 +1,4 @@
-# Stark OS
+# Stark OS ~ use at ur own risk
 A Debian live-build distribution for amd64 with Sway, Waybar and a native telemetry collector. Build on a clean Debian 13 amd64 machine with at least 15 GB free:
 ```sh
 sudo apt update
