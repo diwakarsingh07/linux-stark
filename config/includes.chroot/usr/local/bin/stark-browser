@@ -1,22 +1,26 @@
 #!/bin/sh
 set -eu
 umask 077
-case "${1:-}" in direct|proxy) ;; *) exit 2;; esac
-dir="$HOME/.mozilla/stark-$1"
+if [ "${1:-}" = proxy ]; then
+    base="$HOME/.local/share/stark"
+    mkdir -p "$base"
+    (
+        flock -x 9
+        if [ ! -d "$base/tor-browser" ]; then
+            tmp=$(mktemp -d "$base/.tor.XXXXXX")
+            trap 'rm -rf "$tmp"' EXIT
+            tar -xJf /usr/share/stark/tor-browser.tar.xz -C "$tmp"
+            test -x "$tmp/tor-browser/Browser/start-tor-browser"
+            mv "$tmp/tor-browser" "$base/tor-browser"
+        fi
+    ) 9>"$base/install.lock"
+    exec "$base/tor-browser/Browser/start-tor-browser" --detach
+fi
+[ "${1:-}" = direct ] || exit 2
+dir="$HOME/.mozilla/stark-direct"
 mkdir -p "$dir"
-if [ "$1" = proxy ]; then
-cat > "$dir/user.js" <<'EOF'
-user_pref("network.proxy.type", 1);
-user_pref("network.proxy.socks", "127.0.0.1");
-user_pref("network.proxy.socks_port", 9050);
-user_pref("network.proxy.socks_version", 5);
-user_pref("network.proxy.socks_remote_dns", true);
-user_pref("network.trr.mode", 5);
-EOF
-else
 cat > "$dir/user.js" <<'EOF'
 user_pref("network.trr.mode", 3);
 user_pref("network.trr.uri", "https://mozilla.cloudflare-dns.com/dns-query");
 EOF
-fi
 exec firefox-esr --no-remote --profile "$dir"

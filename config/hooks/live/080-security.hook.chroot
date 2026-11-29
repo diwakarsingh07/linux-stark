@@ -1,0 +1,23 @@
+#!/bin/sh
+set -eu
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+export GNUPGHOME="$tmp/gnupg"
+install -dm700 "$GNUPGHOME"
+get() { curl --fail --show-error --silent --location --retry 3 --proto '=https' --proto-redir '=https' "$1" -o "$2"; }
+get https://aus1.torproject.org/torbrowser/update_3/release/download-linux-x86_64.json "$tmp/release"
+url=$(jq -er '.binary | select(startswith("https://dist.torproject.org/torbrowser/"))' "$tmp/release")
+get "$url" "$tmp/browser"
+get "$url.asc" "$tmp/signature"
+gpg --batch --auto-key-locate nodefault,wkd --locate-keys torbrowser@torproject.org
+gpg --batch --export EF6E286DDA85EA2A4BA7DE684E2C6E8793298290 > "$tmp/keyring"
+test -s "$tmp/keyring"
+gpgv --keyring "$tmp/keyring" "$tmp/signature" "$tmp/browser"
+tar -tJf "$tmp/browser" tor-browser/Browser/start-tor-browser >/dev/null
+install -Dm644 "$tmp/browser" /usr/share/stark/tor-browser.tar.xz
+systemctl enable apparmor nftables
+sed -i -E 's/^UMASK[[:space:]].*/UMASK 077/;s/^HOME_MODE[[:space:]].*/HOME_MODE 0700/' /etc/login.defs
+grep -Eq '^UMASK[[:space:]]+077$' /etc/login.defs
+if ! grep -Eq '^[[:space:]]*session.*pam_umask\.so' /etc/pam.d/common-session; then
+    echo 'session optional pam_umask.so umask=0077' >> /etc/pam.d/common-session
+fi
