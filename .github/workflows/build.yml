@@ -1,5 +1,8 @@
 name: Build Stark live ISO
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    branches: [build/stark-live-image]
 permissions:
   contents: read
 jobs:
