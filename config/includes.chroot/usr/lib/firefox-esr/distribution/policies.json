@@ -1,0 +1,28 @@
+{
+  "policies": {
+    "DisableTelemetry": true,
+    "DisableFirefoxStudies": true,
+    "EnableTrackingProtection": {
+      "Value": true,
+      "Locked": true
+    },
+    "Preferences": {
+      "privacy.resistFingerprinting": {
+        "Value": true,
+        "Status": "locked"
+      },
+      "media.peerconnection.enabled": {
+        "Value": false,
+        "Status": "locked"
+      },
+      "privacy.userContext.enabled": {
+        "Value": true,
+        "Status": "locked"
+      },
+      "privacy.userContext.ui.enabled": {
+        "Value": true,
+        "Status": "locked"
+      }
+    }
+  }
+}
