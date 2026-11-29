@@ -1,0 +1,22 @@
+#!/bin/sh
+set -eu
+install -d -m 0755 /etc/stark
+printf '%s\n' Diwakar > /etc/stark/owner
+chown root:root /etc/stark/owner
+chmod 0444 /etc/stark/owner
+printf '%s\n' "PRETTY_HOSTNAME='Diwakar'" >> /etc/machine-info
+cat >> /etc/bash.bashrc <<'BASH'
+
+# Stark OS interactive terminal greeting
+case $- in
+    *i*) if [ -t 1 ] && [ -z "${_stark_greeted-}" ]; then
+             _stark_greeted=1
+             if [ "${COLUMNS:-80}" -ge 66 ] && command -v figlet >/dev/null; then
+                 figlet -w "${COLUMNS:-80}" -f small 'WELCOME MR.DSR'
+             else
+                 printf '\n*** WELCOME MR.DSR ***\n'
+             fi
+             printf 'PC owner: %s\n\n' "$(cat /etc/stark/owner)"
+         fi ;;
+esac
+BASH
