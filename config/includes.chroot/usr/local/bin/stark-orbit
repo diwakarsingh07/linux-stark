@@ -115,9 +115,9 @@ def main(parent=None):
             photos.append(photo)
             c.create_image(w/2,h/2,image=photo)
         for paths,color in [(grid,'#173943'),(rings,'#55b6c0')]:
-            for path in paths:
+            for polyline in paths:
                 points=[]
-                for v in path:
+                for v in polyline:
                     x,y,depth=project(v)
                     if depth>=0:
                         points.extend((x,y))
