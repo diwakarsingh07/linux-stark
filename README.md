@@ -2,6 +2,10 @@
 
 Stark OS is a Debian 13 amd64 live desktop built around Sway and Waybar. Its native Working Lab puts a network view, calendar or interactive globe in the centre and keeps CPU, memory, disk and network readings visible alongside it. The desktop targets laptops with integrated graphics, including 11th-generation Intel Core i3 systems.
 
+## License
+
+Copyright © 2026 Diwakar. The [Staxr Industries Personal Proprietary License](LICENSE) requires prior written permission to use Diwakar’s original materials, including for education and research. The instructions below are for authorized users.
+
 ## Download and boot
 
 1. Sign in to GitHub and [download the Stark OS build ZIP](https://github.com/diwakarsingh07/linux-stark/actions/runs/46420669034/artifacts/15379956444) (about 1.50 GB).
