@@ -1,0 +1,42 @@
+name: Working Lab verification
+on:
+  push:
+    paths:
+      - '.github/workflows/verify-lab.yml'
+      - 'config/includes.chroot/**'
+      - 'src/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  desktop:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Exercise the installed desktop paths on a virtual display
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xauth python3-tk python3-pil.imagetk python3-numpy
+          sudo cp -r config/includes.chroot/usr/share/stark /usr/share/
+          sudo install config/includes.chroot/usr/local/bin/stark-* /usr/local/bin/
+          for name in stats disk; do sudo gcc -Wall -Wextra -Werror -O2 src/$name.c -o /usr/local/bin/stark-$name; done
+          stark-assistant status
+          xvfb-run -a /usr/bin/python3 - <<'PY'
+          import runpy, tkinter as tk, time
+          tk.Misc.mainloop=lambda self:None
+          app=runpy.run_path('/usr/local/bin/stark-hud')
+          root=app['root']
+          failures=[]
+          root.report_callback_exception=lambda *args: failures.append(str(args[1]))
+          for name in ('Orbit','Calendar','Orbit','Network'):
+              app['show'](name)
+              root.update()
+              assert app['views'][name].winfo_ismapped(), name
+          end=time.monotonic()+8
+          while time.monotonic()<end and 'CPU' not in app['meters'][0]['text']:
+              root.update()
+              time.sleep(.05)
+          assert 'CPU' in app['meters'][0]['text']
+          assert not failures, failures
+          root.destroy()
+          PY
