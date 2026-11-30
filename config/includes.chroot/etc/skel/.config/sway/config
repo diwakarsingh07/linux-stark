@@ -16,7 +16,14 @@ bar {
 }
 
 bindsym $mod+h exec stark-hud
-for_window [title="^Stark Working Lab$"] floating disable
+assign [title="^Stark Working Lab$"] workspace number 1
+assign [app_id="^foot$"] workspace number 2
+assign [app_id="^firefox(-esr)?$"] workspace number 3
+assign [class="^(firefox|firefox-esr|Tor Browser)$"] workspace number 3
+bindsym $mod+1 workspace number 1
+bindsym $mod+2 workspace number 2
+bindsym $mod+3 workspace number 3
+bindsym $mod+f fullscreen toggle
 exec stark-hud
 
 bindsym $mod+g exec stark-orbit
