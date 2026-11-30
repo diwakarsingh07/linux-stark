@@ -16,7 +16,8 @@ gpgv --keyring "$tmp/keyring" "$tmp/signature" "$tmp/browser"
 tar -tJf "$tmp/browser" tor-browser/Browser/start-tor-browser >/dev/null
 install -Dm644 "$tmp/browser" /usr/share/stark/tor-browser.tar.xz
 systemctl enable apparmor nftables
-sed -i -E 's/^UMASK[[:space:]].*/UMASK 077/;s/^HOME_MODE[[:space:]].*/HOME_MODE 0700/' /etc/login.defs
+sed -i -E '/^[[:space:]]*(UMASK|HOME_MODE)[[:space:]]+/d' /etc/login.defs
+printf '\nUMASK 077\nHOME_MODE 0700\n' >> /etc/login.defs
 grep -Eq '^UMASK[[:space:]]+077$' /etc/login.defs
 if ! grep -Eq '^[[:space:]]*session.*pam_umask\.so' /etc/pam.d/common-session; then
     echo 'session optional pam_umask.so umask=0077' >> /etc/pam.d/common-session
