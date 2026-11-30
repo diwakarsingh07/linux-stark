@@ -4,7 +4,7 @@ import io
 import json
 import math
 import subprocess
-import wave
+import tempfile
 import xml.etree.ElementTree as ET
 
 from PIL import Image
@@ -86,14 +86,16 @@ def frames(feed, high):
 
 
 def voice():
-    from pocketsphinx import Decoder
-    capture=subprocess.run(["arecord","-q","-d","3","-f","S16_LE","-r","16000","-c","1","-t","wav"],capture_output=True,timeout=6,check=True)
-    decoder=Decoder()
-    with wave.open(io.BytesIO(capture.stdout)) as audio:
-        decoder.start_utt()
-        decoder.process_raw(audio.readframes(audio.getnframes()),False,True)
-        decoder.end_utt()
-    return decoder.hyp().hypstr.lower() if decoder.hyp() else ""
+    with tempfile.TemporaryDirectory() as directory:
+        recording = directory + "/speech.wav"
+        subprocess.run(["arecord", "-q", "-d", "3", "-f", "S16_LE", "-r",
+                        "16000", "-c", "1", "-t", "wav", recording],
+                       timeout=8, check=True)
+        result = subprocess.run(["pocketsphinx_continuous", "-infile", recording,
+                                 "-logfn", "/dev/null"], capture_output=True,
+                                text=True, timeout=15, check=True)
+    return result.stdout.strip().lower()
+
 
 
 def street_map(lon,lat,high):
