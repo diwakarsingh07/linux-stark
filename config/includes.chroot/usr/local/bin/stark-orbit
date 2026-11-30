@@ -20,14 +20,15 @@ def vector(lon, lat):
     lon, lat = map(math.radians, (lon, lat))
     return math.cos(lat)*math.cos(lon), math.cos(lat)*math.sin(lon), math.sin(lat)
 
-def main():
+def main(parent=None):
     countries = json.loads(DATA.read_text())
     rings = [[vector(*point) for point in ring] for _, polygons in countries for ring in polygons]
     grid = [[vector(x,y) for y in range(-90,91,5)] for x in range(-180,180,30)]
     grid += [[vector(x,y) for x in range(-180,181,5)] for y in range(-60,61,30)]
-    root = tk.Tk()
-    root.title('Stark Orbit')
-    root.geometry('840x540')
+    root = parent if parent is not None else tk.Tk()
+    if parent is None:
+        root.title('Stark Orbit')
+        root.geometry('840x540')
     root.configure(bg='#09151c')
     status = tk.StringVar(value='Offline atlas   /   Drag to rotate')
     tk.Label(root,text='S T A R K   /   O R B I T',bg='#09151c',fg='#71e2f1',anchor='w',padx=16).pack(fill='x')
@@ -192,7 +193,7 @@ def main():
     c.bind('<ButtonPress-1>',press)
     c.bind('<B1-Motion>',drag)
     if '--instruments' in sys.argv:root.after_idle(open_panel)
-    root.mainloop()
+    if parent is None:root.mainloop()
 
 if __name__=='__main__':
     main()
