@@ -1,5 +1,5 @@
 set $mod Mod4
-output * bg #050A0E solid_color
+output * bg /usr/share/backgrounds/stark/bmw.jpg fit #000000
 font pango:DejaVu Sans Mono 10
 default_border pixel 2
 gaps inner 8
