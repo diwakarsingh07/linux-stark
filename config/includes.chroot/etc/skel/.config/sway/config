@@ -27,3 +27,5 @@ bindsym $mod+f fullscreen toggle
 exec stark-hud
 
 bindsym $mod+g exec stark-orbit
+
+bindsym $mod+m scratchpad show

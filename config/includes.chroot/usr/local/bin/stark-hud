@@ -45,6 +45,21 @@ header.pack(fill="x",padx=8,pady=(8,4))
 heading=tk.Label(header,text="STARK / WORKING LAB",bg=panel,fg=cyan,font=(font[0],16))
 heading.pack(side="left",padx=12,pady=6)
 clock=tk.Label(header,bg=panel,fg=ink,font=font)
+def toggle_fullscreen():
+    try:
+        subprocess.Popen(["swaymsg","fullscreen","toggle"])
+    except OSError:
+        root.attributes("-fullscreen",not root.attributes("-fullscreen"))
+
+def minimize():
+    try:
+        subprocess.Popen(["swaymsg","move","scratchpad"])
+    except OSError:
+        root.iconify()
+
+button(header,"×",root.destroy,side="right")
+button(header,"□",toggle_fullscreen,side="right")
+button(header,"−",minimize,side="right")
 clock.pack(side="right",padx=12)
 def tick():
     clock.config(text=datetime.datetime.now().strftime("%a %d %b  %H:%M:%S"))
