@@ -1,60 +1,135 @@
 #!/usr/bin/python3
 import calendar
 import datetime
+import time
 import pathlib
 import runpy
 import subprocess
 import tkinter as tk
+from tkinter import ttk
 from concurrent.futures import ThreadPoolExecutor
 
 root=tk.Tk()
 root.title("Stark Working Lab")
-root.geometry("1080x640")
-bg="#071219"
-panel="#10232d"
-cyan="#62dbe5"
+root.geometry("1160x690")
+root.minsize(690,430)
+bg, panel, cyan = "#050a0e", "#101f29", "#72e5f2"
+edge, ink = "#254853", "#d4edf0"
 root.configure(bg=bg)
+font=("DejaVu Sans Mono",10)
+style=ttk.Style(root)
+style.theme_use("clam")
+style.configure("Lab.Treeview",background=bg,fieldbackground=bg,foreground=ink,
+                borderwidth=0,font=font,rowheight=27)
+style.configure("Lab.Treeview.Heading",background="#153846",foreground=cyan,font=font)
+style.map("Lab.Treeview",background=[("selected","#236274")])
+
 def label(parent,text,size=10):
-    item=tk.Label(parent,text=text,bg=parent["bg"],fg=cyan,font=("DejaVu Sans Mono",size),anchor="w")
-    item.pack(fill="x",padx=9,pady=5)
+    item=tk.Label(parent,text=text,bg=parent["bg"],fg=cyan,
+                  font=(font[0],size),anchor="w",justify="left")
+    item.pack(fill="x",padx=10,pady=4)
     return item
-def button(parent,text,action):
-    tk.Button(parent,text=text,command=action,bg="#15323f",fg="#d4edf0",relief="flat",anchor="w").pack(fill="x",padx=8,pady=3)
-label(root,"S T A R K    /    WORKING LAB",16)
-rail=tk.Frame(root,bg=panel)
-rail.pack(side="left",fill="y",padx=5,pady=6)
-right=tk.Frame(root,bg=panel)
-right.pack(side="right",fill="y",padx=5,pady=6)
-center=tk.Frame(root,bg=bg)
-center.pack(fill="both",expand=True)
+
+def button(parent,text,action,side="top"):
+    item=tk.Button(parent,text=text,command=action,bg="#152b37",fg=ink,
+                   activebackground="#255263",activeforeground="white",
+                   relief="flat",font=font,padx=10,pady=5,anchor="w")
+    item.pack(side=side,fill="x",padx=4,pady=3)
+    return item
+
+def pane(parent):
+    return tk.Frame(parent,bg=panel,highlightthickness=1,highlightbackground=edge)
+
+header=pane(root)
+header.pack(fill="x",padx=8,pady=(8,4))
+heading=tk.Label(header,text="STARK / WORKING LAB",bg=panel,fg=cyan,font=(font[0],16))
+heading.pack(side="left",padx=12,pady=6)
+clock=tk.Label(header,bg=panel,fg=ink,font=font)
+clock.pack(side="right",padx=12)
+def tick():
+    clock.config(text=datetime.datetime.now().strftime("%a %d %b  %H:%M:%S"))
+    root.after(1000,tick)
+tick()
+
+dock=pane(root)
+dock.pack(side="bottom",fill="x",padx=8,pady=(4,8))
+body=tk.Frame(root,bg=bg)
+body.pack(fill="both",expand=True,padx=8)
+body.grid_columnconfigure(1,weight=1)
+body.grid_rowconfigure(0,weight=1)
+rail=pane(body)
+rail.grid(row=0,column=0,sticky="ns",padx=(0,5))
+right=pane(body)
+right.grid(row=0,column=2,sticky="ns",padx=(5,0))
+center=pane(body)
+center.grid(row=0,column=1,sticky="nsew")
 label(rail,"WORKSPACES")
-label(right,"LIVE TELEMETRY")
-meters=[label(right,"…") for _ in range(5)]
-label(right,"NETWORK I/O")
-graph=tk.Canvas(right,width=156,height=70,bg=bg,highlightthickness=0)
+label(right,"SYSTEM TELEMETRY")
+meters=[label(right,"—") for _ in range(5)]
+label(right,"NETWORK THROUGHPUT")
+graph=tk.Canvas(right,width=181,height=92,bg=bg,highlightthickness=0)
 graph.pack(padx=8)
+rate=label(right,"Waiting for samples")
+label(right,"LIVE SESSION")
+label(right,"Owner  •  Diwakar")
+activity=label(dock,"")
 views={}
+navigation={}
+
+def launch(args):
+    try:
+        subprocess.Popen(args)
+        activity.config(text="")
+    except OSError as error:
+        activity.config(text=str(error))
+
 def show(name):
-    for frame in views.values(): frame.pack_forget()
+    global interfaces
     if name not in views:
-        f=tk.Frame(center,bg=bg)
-        views[name]=f
+        f=pane(center)
         if name=="Orbit":
-            runpy.run_path("/usr/local/bin/stark-orbit")["main"](f)
+            try:
+                runpy.run_path("/usr/local/bin/stark-orbit")["main"](f)
+            except (OSError,ImportError,ValueError,tk.TclError) as error:
+                f.destroy()
+                activity.config(text=f"Orbit unavailable: {error}")
+                return
         elif name=="Calendar":
             today=datetime.date.today()
-            label(f,calendar.month(today.year,today.month),17)
+            label(f,today.strftime("%B %Y").upper(),16)
+            month=tk.Frame(f,bg=panel)
+            month.pack(fill="both",expand=True,padx=8,pady=8)
+            for col,day in enumerate(calendar.day_abbr):
+                month.grid_columnconfigure(col,weight=1,uniform="day")
+                tk.Label(month,text=day,bg=panel,fg=cyan,font=font).grid(row=0,column=col)
+            for row,week in enumerate(calendar.Calendar().monthdayscalendar(today.year,today.month),1):
+                month.grid_rowconfigure(row,weight=1,uniform="week")
+                for col,day in enumerate(week):
+                    tk.Label(month,text=str(day or ""),bg="#236274" if day==today.day else bg,
+                             fg=ink,font=(font[0],14)).grid(row=row,column=col,sticky="nsew",padx=1,pady=1)
         else:
-            label(f,"NETWORK   /   INTERFACES",16)
-            global interfaces
-            interfaces=label(f,"Reading interfaces…",11)
-            button(f,"◎   Open orbital globe",lambda:show("Orbit"))
-    views[name].pack(fill="both",expand=True)
+            label(f,"NETWORK / INTERFACES",16)
+            interfaces=ttk.Treeview(f,columns=("name","state","rx","tx"),
+                                    show="headings",height=7,style="Lab.Treeview")
+            for key,title,width in [("name","DEVICE",110),("state","STATE",82),
+                                    ("rx","RX MiB",86),("tx","TX MiB",86)]:
+                interfaces.heading(key,text=title,anchor="w")
+                interfaces.column(key,width=width,minwidth=50,anchor="w")
+            interfaces.tag_configure("alternate",background="#0d1d26")
+            interfaces.pack(fill="both",expand=True,padx=9,pady=6)
+            button(f,"Open orbital globe",lambda:show("Orbit"))
+        views[name]=f
+    for frame in views.values():
+        frame.pack_forget()
+    for key,item in navigation.items():
+        item.configure(bg="#236274" if key==name else "#152b37")
+    views[name].pack(fill="both",expand=True,padx=3,pady=3)
+
 for name in ("Network","Orbit","Calendar"):
-    button(rail,name,lambda n=name:show(n))
-label(rail,"APPLICATIONS")
-for name,args in [("Terminal",["foot"]),("Browser",["stark-browser","direct"]),("JARVIS",["foot","stark-assistant"])]:
-    button(rail,name,lambda a=args:subprocess.Popen(a))
+    navigation[name]=button(rail,name,lambda n=name:show(n))
+for name,args in [("Terminal",["foot"]),("Firefox",["stark-browser","direct"]),
+                  ("Tor Browser",["stark-browser","proxy"]),("JARVIS",["foot","stark-assistant"])]:
+    button(dock,name,lambda a=args:launch(a),side="left")
 show("Network")
 executor=ThreadPoolExecutor(max_workers=1)
 history=[]
@@ -69,7 +144,7 @@ def sample():
             tx=int((dev/"statistics/tx_bytes").read_text())
             state=(dev/"operstate").read_text().strip()
         except OSError:continue
-        rows.append(f"{dev.name:<10} {state:<8} {rx/1048576:8.1f} {tx/1048576:8.1f}")
+        rows.append((dev.name,state,f"{rx/1048576:.1f}",f"{tx/1048576:.1f}"))
         if dev.name!="lo":total+=rx+tx
     return stats+[disk],rows,total
 def update():
@@ -81,15 +156,30 @@ def update():
         try:
             stats,rows,total=job.result()
             for i,m in enumerate(meters):m.config(text=stats[i] if i<len(stats) else "")
-            interfaces.config(text="DEVICE     STATE       RX MiB   TX MiB\n"+"\n".join(rows),justify="left")
-            history.append(total)
+            live_names={row[0] for row in rows}
+            for name in interfaces.get_children():
+                if name not in live_names:
+                    interfaces.delete(name)
+            for i,row in enumerate(rows):
+                tags=("alternate",) if i%2 else ()
+                if interfaces.exists(row[0]):
+                    interfaces.item(row[0],values=row,tags=tags)
+                else:
+                    interfaces.insert("","end",iid=row[0],values=row,tags=tags)
+            history.append((time.monotonic(),total))
             del history[:-40]
-            deltas=[max(0,b-a) for a,b in zip(history,history[1:])]
+            deltas=[max(0,b-a)/max(.001,t2-t1)/1024
+                    for (t1,a),(t2,b) in zip(history,history[1:])]
+            if deltas:
+                rate.config(text=f"{deltas[-1]:.1f} KiB/s combined")
             graph.delete("all")
             if len(deltas)>1:
-                graph.create_line([(4+i*3.8,65-58*v/max(1,max(deltas))) for i,v in enumerate(deltas)],fill=cyan)
+                graph.create_line([(4+i*3.8,84-72*v/max(1,max(deltas))) for i,v in enumerate(deltas)],fill=cyan)
         except (OSError,subprocess.SubprocessError):meters[0].config(text="Telemetry unavailable")
         root.after(1000,update)
     poll()
 update()
-root.mainloop()
+try:
+    root.mainloop()
+finally:
+    executor.shutdown(wait=False, cancel_futures=True)
