@@ -2,7 +2,7 @@
 import subprocess
 import sys
 
-actions = {"orbit": ["staxr-orbit","--instruments"], "status": ["staxr-stats"], "browser": ["staxr-browser","direct"],
+actions = {"orbit": ["staxr-orbit","--instruments"], "live status": ["staxr-telemetry"], "status": ["staxr-stats"], "browser": ["staxr-browser","direct"],
            "private browser": ["staxr-browser","proxy"], "network": ["nmcli","device","status"]}
 intent = " ".join(sys.argv[1:]) or input("Command (status, network, browser, private browser)> ")
 if intent.strip().lower() not in actions:
