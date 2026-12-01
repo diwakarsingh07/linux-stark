@@ -1,3 +1,3 @@
 #!/bin/sh
 set -eu
-install -m 755 /usr/local/share/stark/provision-optional-tools.sh /usr/local/bin/stark-install-tools
+install -m 755 /usr/local/share/staxr/provision-optional-tools.sh /usr/local/bin/staxr-install-tools

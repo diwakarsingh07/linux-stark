@@ -15,7 +15,7 @@ from orbit_layers import download
 
 
 def archive(feed=None, rows=None, stamp=None):
-    folder=Path(os.environ.get("XDG_STATE_HOME") or Path.home()/".local/state")/"stark-orbit"
+    folder=Path(os.environ.get("XDG_STATE_HOME") or Path.home()/".local/state")/"staxr-orbit"
     folder.mkdir(parents=True,exist_ok=True,mode=0o700)
     with sqlite3.connect(folder/"observations.sqlite") as db:
         db.execute("CREATE TABLE IF NOT EXISTS observations(id INTEGER PRIMARY KEY,feed TEXT,stamp TEXT,payload TEXT)")
@@ -31,7 +31,7 @@ def archive(feed=None, rows=None, stamp=None):
 async def ships(high):
     import websockets
     key=os.environ.get("AISSTREAM_API_KEY")
-    if not key:raise ValueError("Set AISSTREAM_API_KEY before starting Stark Orbit")
+    if not key:raise ValueError("Set AISSTREAM_API_KEY before starting Staxr Orbit")
     reports={}
     async with websockets.connect("wss://stream.aisstream.io/v0/stream",open_timeout=8,close_timeout=1) as ws:
         await ws.send(json.dumps({"APIKey":key,"BoundingBoxes":[[[-90,-180],[90,180]]],"FilterMessageTypes":["PositionReport"]}))

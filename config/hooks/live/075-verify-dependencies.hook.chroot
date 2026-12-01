@@ -3,7 +3,7 @@ set -eu
 missing=0
 for cmd in xz tar flock curl jq gpg gpgv systemctl nft nmcli sway swaybg waybar foot fuzzel firefox-esr figlet pocketsphinx_continuous arecord mpv python3; do
     if ! command -v "$cmd" >/dev/null; then
-        echo "Missing Stark executable: $cmd" >&2
+        echo "Missing Staxr executable: $cmd" >&2
         missing=1
     fi
 done

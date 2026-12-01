@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """Native orthographic atlas. Coordinates are longitude, latitude in degrees."""
 import sys
-sys.path.insert(0, '/usr/share/stark/orbit')
+sys.path.insert(0, '/usr/share/staxr/orbit')
 from orbit_layers import load_layer, hemisphere
 from PIL import ImageTk
 from tkinter import filedialog
@@ -14,7 +14,7 @@ import threading
 import tkinter as tk
 import urllib.request
 
-DATA = pathlib.Path('/usr/share/stark/orbit/countries.json')
+DATA = pathlib.Path('/usr/share/staxr/orbit/countries.json')
 
 def vector(lon, lat):
     lon, lat = map(math.radians, (lon, lat))
@@ -27,11 +27,11 @@ def main(parent=None):
     grid += [[vector(x,y) for x in range(-180,181,5)] for y in range(-60,61,30)]
     root = parent if parent is not None else tk.Tk()
     if parent is None:
-        root.title('Stark Orbit')
+        root.title('Staxr Orbit')
         root.geometry('840x540')
     root.configure(bg='#09151c')
     status = tk.StringVar(value='Offline atlas   /   Drag to rotate')
-    tk.Label(root,text='S T A R K   /   O R B I T',bg='#09151c',fg='#71e2f1',anchor='w',padx=16).pack(fill='x')
+    tk.Label(root,text='S T A X R   /   O R B I T',bg='#09151c',fg='#71e2f1',anchor='w',padx=16).pack(fill='x')
     c = tk.Canvas(root,bg='#050a0e',highlightthickness=0)
     c.pack(fill='both',expand=True)
     lon, lat = 78., 20.

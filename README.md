@@ -1,6 +1,6 @@
-# Stark OS
+# Staxr OS
 
-Stark OS is a Debian 13 amd64 live desktop built around Sway and Waybar. Its native Working Lab puts a network view, calendar or interactive globe in the centre and keeps CPU, memory, disk and network readings visible alongside it. The desktop targets laptops with integrated graphics, including 11th-generation Intel Core i3 systems.
+Staxr OS is a Debian 13 amd64 live desktop built around Sway and Waybar. Its native Working Lab puts a network view, calendar or interactive globe in the centre and keeps CPU, memory, disk and network readings visible alongside it. The desktop targets laptops with integrated graphics, including 11th-generation Intel Core i3 systems.
 
 ## License
 
@@ -8,7 +8,7 @@ Copyright © 2026 Diwakar. The [Staxr Industries Personal Proprietary License](L
 
 ## Download and boot
 
-1. Sign in to GitHub and [download the Stark OS build ZIP](https://github.com/diwakarsingh07/linux-stark/actions/runs/46420669034/artifacts/15379956444) (about 1.50 GB).
+1. Sign in to GitHub and [download the Staxr OS build ZIP](https://github.com/diwakarsingh07/linux-stark/actions/runs/46420669034/artifacts/15379956444) (about 1.50 GB).
 2. Extract `live-image-amd64.hybrid.iso`. Attach it to a virtual machine as an optical disk and boot the live session. Select **Sway** if LightDM asks for a session. The image is live-only.
 3. Working Lab is configured to open at login. Select **Orbit** to open the globe in the centre panel, or **Network** to view the local interfaces. The BMW wallpaper appears behind desktop windows.
 
@@ -27,7 +27,7 @@ Super is the Windows-logo key on most PC keyboards.
 | Shortcut | Action |
 | --- | --- |
 | Super + H | Open Working Lab |
-| Super + G | Open Stark Orbit in a separate window |
+| Super + G | Open Staxr Orbit in a separate window |
 | Super + Enter | Open the foot terminal with the MR.DSR greeting |
 | Super + D | Open the launcher |
 | Super + B | Open Firefox ESR for direct browsing |
@@ -39,7 +39,7 @@ Super is the Windows-logo key on most PC keyboards.
 
 Drag the globe to rotate the offline atlas. Open **Instruments** to search satellite catalogues, display predicted ground tracks, inspect terrain, or load news, weather and transport feeds. Low Detail is the default. High Detail increases rendering resolution and the number of orbit samples. Online layers depend on their providers. World AIS needs an `AISSTREAM_API_KEY` in the app environment. Saved Routes replays observations recorded locally.
 
-JARVIS runs a fixed set of commands, including `status`, `network` and `orbit`. For optional diagnostics and forensics packages, run `sudo stark-install-tools` in the live session.
+JARVIS runs a fixed set of commands, including `status`, `network` and `orbit`. For optional diagnostics and forensics packages, run `sudo staxr-install-tools` in the live session.
 
 ## Privacy and verification
 
@@ -59,4 +59,4 @@ cd linux-stark
 sudo bash build.sh
 ```
 
-The ISO appears in the repository root. To build on GitHub, open **Build Stark live ISO**, select **Run workflow**, and download `stark-amd64` from the successful run's Artifacts section. The separate Working Lab verification workflow exercises the desktop on a virtual display. [ISO workflow](https://github.com/diwakarsingh07/linux-stark/actions/workflows/build.yml) · [Desktop verification](https://github.com/diwakarsingh07/linux-stark/actions/workflows/verify-lab.yml)
+The ISO appears in the repository root. To build on GitHub, open **Build Staxr live ISO**, select **Run workflow**, and download `staxr-amd64` from the successful run's Artifacts section. The separate Working Lab verification workflow exercises the desktop on a virtual display. [ISO workflow](https://github.com/diwakarsingh07/linux-stark/actions/workflows/build.yml) · [Desktop verification](https://github.com/diwakarsingh07/linux-stark/actions/workflows/verify-lab.yml)

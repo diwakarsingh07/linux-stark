@@ -107,7 +107,7 @@ def street_map(lon,lat,high):
     lat=max(-85,min(85,lat))
     y=int((1-math.asinh(math.tan(math.radians(lat)))/math.pi)/2*n)
     url=f"https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-    req=Request(url,headers={"User-Agent":"StarkOrbit/1.1 (+https://github.com/diwakarsingh07/linux-stark)"})
+    req=Request(url,headers={"User-Agent":"StaxrOrbit/1.1 (+https://github.com/diwakarsingh07/linux-stark)"})
     with urlopen(req,timeout=12) as response:
         image=Image.open(io.BytesIO(response.read(512000))).convert("RGB")
     pen=ImageDraw.Draw(image)

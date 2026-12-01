@@ -2,9 +2,9 @@
 choice=$(printf '%s\n' Applications Telemetry Browser 'Proxy browser' Forensics 'Reverse engineering' OSINT Wireless 'Network diagnostics' 'Penetration testing' | fuzzel --dmenu) || exit
 case "$choice" in
 Applications) exec fuzzel;;
-Telemetry) exec foot --hold stark-stats;;
-Browser) exec stark-browser direct;;
-'Proxy browser') exec stark-browser proxy;;
+Telemetry) exec foot --hold staxr-stats;;
+Browser) exec staxr-browser direct;;
+'Proxy browser') exec staxr-browser proxy;;
 'Network diagnostics') exec foot --hold nmcli device status;;
 *) printf 'No tools installed\n' | fuzzel --dmenu --prompt "$choice > ";;
 esac

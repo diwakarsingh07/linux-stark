@@ -14,7 +14,7 @@ gpg --batch --export EF6E286DDA85EA2A4BA7DE684E2C6E8793298290 > "$tmp/keyring"
 test -s "$tmp/keyring"
 gpgv --keyring "$tmp/keyring" "$tmp/signature" "$tmp/browser"
 tar -tJf "$tmp/browser" tor-browser/Browser/start-tor-browser >/dev/null
-install -Dm644 "$tmp/browser" /usr/share/stark/tor-browser.tar.xz
+install -Dm644 "$tmp/browser" /usr/share/staxr/tor-browser.tar.xz
 systemctl enable apparmor nftables
 sed -i -E '/^[[:space:]]*(UMASK|HOME_MODE)[[:space:]]+/d' /etc/login.defs
 printf '\nUMASK 077\nHOME_MODE 0700\n' >> /etc/login.defs

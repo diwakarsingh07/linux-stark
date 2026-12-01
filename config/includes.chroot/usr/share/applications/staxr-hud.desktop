@@ -1,5 +1,5 @@
 [Desktop Entry]
 Type=Application
-Name=Stark Telemetry HUD
-Exec=stark-hud
+Name=Staxr Telemetry HUD
+Exec=staxr-hud
 Categories=System;Monitor;

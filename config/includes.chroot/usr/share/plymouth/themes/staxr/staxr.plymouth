@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Staxr
+Description=Staxr OS startup
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/staxr
+ScriptFile=/usr/share/plymouth/themes/staxr/staxr.script

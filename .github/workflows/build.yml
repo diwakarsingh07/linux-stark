@@ -1,4 +1,4 @@
-name: Build Stark live ISO
+name: Build Staxr live ISO
 on: workflow_dispatch
 permissions:
   contents: read
@@ -16,6 +16,6 @@ jobs:
           '
       - uses: actions/upload-artifact@v4
         with:
-          name: stark-amd64
+          name: staxr-amd64
           path: live-image-amd64.hybrid.iso
           if-no-files-found: error

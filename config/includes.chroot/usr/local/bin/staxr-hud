@@ -10,7 +10,7 @@ from tkinter import ttk
 from concurrent.futures import ThreadPoolExecutor
 
 root=tk.Tk()
-root.title("Stark Working Lab")
+root.title("Staxr Working Lab")
 root.geometry("1160x690")
 root.minsize(690,430)
 bg, panel, cyan = "#050a0e", "#101f29", "#72e5f2"
@@ -42,7 +42,7 @@ def pane(parent):
 
 header=pane(root)
 header.pack(fill="x",padx=8,pady=(8,4))
-heading=tk.Label(header,text="STARK / WORKING LAB",bg=panel,fg=cyan,font=(font[0],16))
+heading=tk.Label(header,text="STAXR / WORKING LAB",bg=panel,fg=cyan,font=(font[0],16))
 heading.pack(side="left",padx=12,pady=6)
 clock=tk.Label(header,bg=panel,fg=ink,font=font)
 def toggle_fullscreen():
@@ -104,7 +104,7 @@ def show(name):
         f=pane(center)
         if name=="Orbit":
             try:
-                runpy.run_path("/usr/local/bin/stark-orbit")["main"](f)
+                runpy.run_path("/usr/local/bin/staxr-orbit")["main"](f)
             except (OSError,ImportError,ValueError,tk.TclError) as error:
                 f.destroy()
                 activity.config(text=f"Orbit unavailable: {error}")
@@ -142,15 +142,15 @@ def show(name):
 
 for name in ("Network","Orbit","Calendar"):
     navigation[name]=button(rail,name,lambda n=name:show(n))
-for name,args in [("Terminal",["foot"]),("Firefox",["stark-browser","direct"]),
-                  ("Tor Browser",["stark-browser","proxy"]),("JARVIS",["foot","stark-assistant"])]:
+for name,args in [("Terminal",["foot"]),("Firefox",["staxr-browser","direct"]),
+                  ("Tor Browser",["staxr-browser","proxy"]),("JARVIS",["foot","staxr-assistant"])]:
     button(dock,name,lambda a=args:launch(a),side="left")
 show("Network")
 executor=ThreadPoolExecutor(max_workers=1)
 history=[]
 def sample():
-    stats=subprocess.check_output(["stark-stats"],text=True,timeout=3).strip().split(" | ")
-    disk=subprocess.check_output(["stark-disk"],text=True,timeout=3).strip()
+    stats=subprocess.check_output(["staxr-stats"],text=True,timeout=3).strip().split(" | ")
+    disk=subprocess.check_output(["staxr-disk"],text=True,timeout=3).strip()
     rows=[]
     total=0
     for dev in sorted(pathlib.Path("/sys/class/net").iterdir()):

@@ -2,14 +2,14 @@
 set -eu
 umask 077
 if [ "${1:-}" = proxy ]; then
-    base="$HOME/.local/share/stark"
+    base="$HOME/.local/share/staxr"
     mkdir -p "$base"
     (
         flock -x 9
         if [ ! -d "$base/tor-browser" ]; then
             tmp=$(mktemp -d "$base/.tor.XXXXXX")
             trap 'rm -rf "$tmp"' EXIT
-            tar -xJf /usr/share/stark/tor-browser.tar.xz -C "$tmp"
+            tar -xJf /usr/share/staxr/tor-browser.tar.xz -C "$tmp"
             test -x "$tmp/tor-browser/Browser/start-tor-browser"
             mv "$tmp/tor-browser" "$base/tor-browser"
         fi
@@ -17,7 +17,7 @@ if [ "${1:-}" = proxy ]; then
     exec "$base/tor-browser/Browser/start-tor-browser" --detach
 fi
 [ "${1:-}" = direct ] || exit 2
-dir="$HOME/.mozilla/stark-direct"
+dir="$HOME/.mozilla/staxr-direct"
 mkdir -p "$dir"
 cat > "$dir/user.js" <<'EOF'
 user_pref("network.trr.mode", 3);

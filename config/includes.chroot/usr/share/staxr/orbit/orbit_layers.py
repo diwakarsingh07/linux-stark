@@ -1,4 +1,4 @@
-"""Daily imagery and civilian traffic density layers for Stark Orbit."""
+"""Daily imagery and civilian traffic density layers for Staxr Orbit."""
 import csv
 import datetime as dt
 import io
@@ -13,7 +13,7 @@ from PIL import Image
 
 
 def download(url, limit):
-    req = Request(url, headers={"User-Agent": "StarkOrbit/1.0"})
+    req = Request(url, headers={"User-Agent": "StaxrOrbit/1.0"})
     with urlopen(req, timeout=20) as stream:
         data = stream.read(limit + 1)
     if len(data) > limit:

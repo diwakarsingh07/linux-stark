@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
 Name=Tor Browser
-Exec=stark-browser proxy
+Exec=staxr-browser proxy
 Categories=Network;WebBrowser;
 Terminal=false
