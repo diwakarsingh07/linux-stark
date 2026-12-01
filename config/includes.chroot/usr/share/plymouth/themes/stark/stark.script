@@ -1,0 +1,6 @@
+Window.SetBackgroundTopColor(0.02, 0.04, 0.06);
+Window.SetBackgroundBottomColor(0.02, 0.04, 0.06);
+logo = Image.Text("S T A R K   O S", 0.45, 0.90, 0.95, 1, "Sans Bold 34");
+mark = Sprite(logo);
+mark.SetX((Window.GetWidth() - logo.GetWidth()) / 2);
+mark.SetY((Window.GetHeight() - logo.GetHeight()) / 2);
