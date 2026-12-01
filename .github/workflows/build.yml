@@ -1,10 +1,23 @@
 name: Build Staxr live ISO
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/build.yml
+      - build.sh
 permissions:
   contents: read
 jobs:
   iso:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
       - name: Build in Debian 13
@@ -16,6 +29,6 @@ jobs:
           '
       - uses: actions/upload-artifact@v4
         with:
-          name: staxr-amd64
-          path: live-image-amd64.hybrid.iso
+          name: staxr-${{ matrix.arch }}
+          path: live-image-*.iso
           if-no-files-found: error

@@ -5,7 +5,8 @@ trap 'rm -rf "$tmp"' EXIT
 export GNUPGHOME="$tmp/gnupg"
 install -dm700 "$GNUPGHOME"
 get() { curl --fail --show-error --silent --location --retry 3 --proto '=https' --proto-redir '=https' "$1" -o "$2"; }
-get https://aus1.torproject.org/torbrowser/update_3/release/download-linux-x86_64.json "$tmp/release"
+case "$(dpkg --print-architecture)" in amd64) platform=x86_64 ;; arm64) platform=aarch64 ;; *) exit 2 ;; esac
+get "https://aus1.torproject.org/torbrowser/update_3/release/download-linux-$platform.json" "$tmp/release"
 url=$(jq -er '.binary | select(startswith("https://dist.torproject.org/torbrowser/"))' "$tmp/release")
 get "$url" "$tmp/browser"
 get "$url.asc" "$tmp/signature"

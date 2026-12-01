@@ -1,0 +1,44 @@
+#!/usr/bin/python3
+"""Route a bounded vector reduction to a local CPU, OpenCL GPU or trusted SSH node."""
+import argparse
+import json
+import re
+import subprocess
+import sys
+
+import numpy as np
+
+def reduce(values, backend):
+    if backend != "cpu":
+        try:
+            import pyopencl as cl
+            import pyopencl.array as ca
+            devices = [d for p in cl.get_platforms() for d in p.get_devices()
+                       if d.type & cl.device_type.GPU]
+            if devices and len(values):
+                queue = cl.CommandQueue(cl.Context([devices[0]]))
+                array = ca.to_device(queue, values)
+                return float(ca.sum(array * array).get()), devices[0].name
+        except (ImportError, RuntimeError):
+            if backend == "gpu":
+                raise
+        if backend == "gpu":
+            raise RuntimeError("No available OpenCL GPU")
+    return float(np.dot(values, values)), "CPU"
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--backend", choices=["cpu","gpu","auto"], default="auto")
+    parser.add_argument("--node", help="Configured OpenSSH host alias")
+    args = parser.parse_args()
+    data = sys.stdin.buffer.read(1048577)
+    if len(data)>1048576: parser.error("Input exceeds 1 MiB")
+    if args.node:
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*",args.node): parser.error("Invalid host alias")
+        sys.exit(subprocess.run(["ssh","-o","BatchMode=yes","-o","StrictHostKeyChecking=yes",
+                                 args.node,"staxr-compute","--backend",args.backend],
+                                input=data,timeout=60).returncode)
+    array=np.asarray(json.loads(data),dtype=np.float32)
+    if array.ndim!=1 or not np.all(np.isfinite(array)):parser.error("Expected finite numeric vector")
+    value, device=reduce(array,args.backend)
+    print(json.dumps({"sum_squares":value,"device":device},allow_nan=False))
