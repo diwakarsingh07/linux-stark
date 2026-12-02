@@ -30,3 +30,4 @@ exec staxr-hud
 bindsym $mod+g exec staxr-orbit
 
 bindsym $mod+m scratchpad show
+exec /usr/bin/lxpolkit

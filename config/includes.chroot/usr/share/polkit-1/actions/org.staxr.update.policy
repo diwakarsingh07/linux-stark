@@ -1,0 +1,8 @@
+<policyconfig>
+  <action id="org.staxr.update">
+    <description>Install verified STAXR updates</description>
+    <message>Authenticate to manage signed STAXR updates</message>
+    <defaults><allow_any>no</allow_any><allow_inactive>no</allow_inactive><allow_active>auth_self</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/local/libexec/staxr-signed-update</annotate>
+  </action>
+</policyconfig>

@@ -76,3 +76,11 @@ without persistence discards that overlay. Changes to the kernel, drivers, core
 libraries, updater or login system are delivered in the full architecture-specific
 ISO from the Build Staxr live ISO workflow. Existing ISOs need one replacement
 with an updater-enabled build.
+
+Working Lab → Updates now opens a graphical update center. Check the release,
+download its signed desktop and sign-in packages, then install the cached
+version. The active local user authenticates for these two operations. Login
+changes take effect the next time the greeter starts. On live media, keep the
+VM running unless persistence is configured. Kernel and boot image changes
+still use the full ISO. Existing updater-equipped images can bootstrap the
+new client using the previous privileged desktop apply command.

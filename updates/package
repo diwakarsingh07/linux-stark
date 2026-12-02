@@ -14,9 +14,11 @@ Maintainer: Staxr OS <staxr@localhost>
 Description: STAXR Working Lab, Orbit data and desktop launchers
 END
 base=config/includes.chroot
-for name in staxr-hud staxr-orbit staxr-assistant staxr-menu staxr-browser staxr-compute staxr-dock staxr-files; do
+for name in staxr-hud staxr-orbit staxr-assistant staxr-menu staxr-browser staxr-compute staxr-dock staxr-files staxr-update staxr-update-center; do
     install -Dm755 "$base/usr/local/bin/$name" "$stage/usr/local/bin/$name"
 done
+install -Dm755 "$base/usr/local/libexec/staxr-signed-update" "$stage/usr/local/libexec/staxr-signed-update"
+install -Dm644 "$base/usr/share/polkit-1/actions/org.staxr.update.policy" "$stage/usr/share/polkit-1/actions/org.staxr.update.policy"
 mkdir -p "$stage/usr/share/staxr"
 cp -a "$base/usr/share/staxr/orbit" "$stage/usr/share/staxr/"
 dpkg-deb --root-owner-group --build "$stage" "$output"

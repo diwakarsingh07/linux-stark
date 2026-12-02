@@ -20,8 +20,8 @@ ENV = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "HOME": "/root"}
 def run(*args):
     return subprocess.check_output(args, text=True, env=ENV).strip()
 
-def installed():
-    return run("dpkg-query", "-W", "-f=${Version}", "staxr-desktop")
+def installed(package="staxr-desktop"):
+    return run("dpkg-query", "-W", "-f=${Version}", package)
 
 def fetch(url, limit):
     with urllib.request.urlopen(url, timeout=40) as response:
@@ -39,21 +39,74 @@ def newest():
         raise ValueError("No published desktop update yet")
     return "1." + str(max(versions))
 
-def verify(folder, version):
+def verify(folder, version, package="staxr-desktop"):
     deb = folder / "package.deb"
     if folder != STATE / "baseline":
         run("/opt/staxr-update/bin/python", "-I", "-m", "sigstore", "verify", "identity",
             "--cert-identity", IDENTITY, "--cert-oidc-issuer", "https://token.actions.githubusercontent.com",
             "--bundle", folder / "bundle.json", deb)
-    if run("dpkg-deb","-f",deb,"Package") != "staxr-desktop" or run("dpkg-deb","-f",deb,"Version") != version:
+    if run("dpkg-deb","-f",deb,"Package") != package or run("dpkg-deb","-f",deb,"Version") != version:
         raise ValueError("Package identity or version mismatch")
+
+PACKAGES = ("staxr-desktop", "staxr-greeter")
+
+def package_version(package, version):
+    return version if package == "staxr-desktop" else version + "-1"
+
+def bundle_action(action, live):
+    if os.geteuid():
+        raise ValueError("System update requires administrator authorization")
+    cache = STATE / "downloads"
+    cache.mkdir(mode=0o755, exist_ok=True)
+    with (STATE / "lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        marker = cache / "ready"
+        if action == "download":
+            version = newest()
+            final = cache / version
+            if not final.exists():
+                with tempfile.TemporaryDirectory(dir=cache) as tmp:
+                    stage = Path(tmp) / "packages"
+                    for package in PACKAGES:
+                        folder = stage / package
+                        folder.mkdir(parents=True)
+                        url = f"{SITE}/releases/download/desktop-{version}/{package}"
+                        (folder/"package.deb").write_bytes(fetch(url+".deb",64<<20))
+                        (folder/"bundle.json").write_bytes(fetch(url+".sigstore.json",2<<20))
+                        verify(folder,package_version(package,version),package)
+                    stage.rename(final)
+            pending = cache / "ready.tmp"
+            pending.write_text(version)
+            pending.replace(marker)
+            print(f"Verified download {version}. Ready to install.")
+            return
+        if not marker.exists():
+            raise ValueError("Download the update first.")
+        version = marker.read_text().strip()
+        if not re.fullmatch(r"1\.[0-9]+",version):
+            raise ValueError("Invalid cached version")
+        if not live and "boot=live" in Path("/proc/cmdline").read_text().split():
+            raise ValueError("Use --live-session to install into the live overlay.")
+        files = []
+        for package in PACKAGES:
+            folder = cache/version/package
+            target = package_version(package,version)
+            verify(folder,target,package)
+            if subprocess.run(["dpkg","--compare-versions",installed(package),"gt",target],env=ENV).returncode == 0:
+                raise ValueError("Cached update is older than the installed system")
+            files.append(folder/"package.deb")
+        subprocess.run(["dpkg","-i",*files],env=ENV,check=True)
+        print(f"Installed desktop and login update {version}. Reopen Working Lab.")
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("check","apply","rollback"), nargs="?", default="check")
+    parser.add_argument("action", choices=("check","download","install","apply","rollback"), nargs="?", default="check")
     parser.add_argument("--live-session", action="store_true",
                         help="Apply to the current live overlay; changes may disappear after reboot")
     args = parser.parse_args()
+    if args.action in ("download", "install"):
+        bundle_action(args.action, args.live_session)
+        return
     current = installed()
     if args.action == "check":
         print(f"Installed desktop {current} | Published {newest()}")
