@@ -1,0 +1,9 @@
+[Unit]
+Description=Set the STAXR live account password
+After=live-config.service systemd-user-sessions.service
+Before=lightdm.service
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+TimeoutStartSec=infinity
+ExecStart=/usr/local/libexec/staxr-account-setup

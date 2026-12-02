@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+adduser --disabled-password --gecos Diwakar dsr
+for group in audio video render netdev plugdev; do
+    if getent group "$group" >/dev/null; then adduser dsr "$group"; fi
+done
+test -x /usr/local/libexec/staxr-login
+test -f /usr/share/wayland-sessions/sway.desktop
+python3 -c 'import gi; gi.require_version("LightDM","1"); from gi.repository import LightDM; assert LightDM.Greeter'
+lightdm --show-config 2>&1 | grep -q 'greeter-session=staxr-login'

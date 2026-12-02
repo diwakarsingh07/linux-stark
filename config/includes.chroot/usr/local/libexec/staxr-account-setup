@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+# On persistent media retain the user's existing password.
+if [ "$(passwd -S dsr | cut -d' ' -f2)" = P ]; then exit 0; fi
+while :; do
+    first=$(systemd-ask-password --timeout=0 'STAXR OS | Choose password for dsr')
+    [ -n "$first" ] || continue
+    second=$(systemd-ask-password --timeout=0 'STAXR OS | Confirm password for dsr')
+    if [ "$first" = "$second" ]; then
+        printf 'dsr:%s\n' "$first" | chpasswd
+        exit 0
+    fi
+done

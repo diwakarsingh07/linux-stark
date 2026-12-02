@@ -1,0 +1,73 @@
+#!/usr/bin/python3
+import gi
+gi.require_version("Gtk", "3.0")
+gi.require_version("LightDM", "1")
+from gi.repository import Gdk, Gtk, LightDM
+
+greeter = LightDM.Greeter()
+window = Gtk.Window(title="STAXR Login")
+window.fullscreen()
+panel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
+panel.set_halign(Gtk.Align.CENTER)
+panel.set_valign(Gtk.Align.CENTER)
+panel.set_size_request(360, -1)
+window.add(panel)
+title = Gtk.Label(label="STAXR OS")
+title.set_name("brand")
+panel.add(title)
+panel.add(Gtk.Label(label="Diwakar  /  dsr"))
+password = Gtk.Entry()
+password.set_visibility(False)
+password.set_placeholder_text("Password")
+panel.add(password)
+button = Gtk.Button(label="Sign in")
+panel.add(button)
+status = Gtk.Label()
+panel.add(status)
+css = Gtk.CssProvider()
+css.load_from_data(b"""
+window {background-color:#050a0e;color:#d6eaec;}
+#brand {font: bold 38px monospace;color:#00f0ff;}
+entry,button {padding:10px;background-image:none;background-color:#10242c;
+color:#e9ffff;border:1px solid #258a94;}
+""")
+Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), css, 600)
+
+def enabled(value):
+    password.set_sensitive(value)
+    button.set_sensitive(value)
+    if value:
+        password.grab_focus()
+
+def prompt(client, message, kind):
+    if kind == LightDM.PromptType.SECRET:
+        enabled(True)
+    else:
+        client.respond("dsr")
+
+def submit(*_):
+    if password.get_sensitive():
+        secret = password.get_text()
+        enabled(False)
+        password.set_text("")
+        status.set_text("")
+        greeter.respond(secret)
+
+def complete(client):
+    if client.get_is_authenticated():
+        if client.start_session_sync("sway"):
+            return
+        status.set_text("Could not start desktop")
+    else:
+        status.set_text("Sign-in failed. Try again.")
+    client.authenticate("dsr")
+
+greeter.connect("show-prompt", prompt)
+greeter.connect("authentication-complete", complete)
+password.connect("activate", submit)
+button.connect("clicked", submit)
+enabled(False)
+greeter.connect_to_daemon_sync()
+window.show_all()
+greeter.authenticate("dsr")
+Gtk.main()

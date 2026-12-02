@@ -1,0 +1,4 @@
+[Desktop Entry]
+Name=STAXR Login
+Type=Application
+Exec=/usr/local/libexec/staxr-login
