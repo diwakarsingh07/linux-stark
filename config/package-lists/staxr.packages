@@ -1,1 +1,1 @@
-linux-image-amd64 live-boot live-config live-config-systemd systemd-sysv sway swaybg waybar foot fuzzel lightdm lightdm-gtk-greeter network-manager nftables firefox-esr tor python3 fonts-dejavu-core firmware-iwlwifi libgl1-mesa-dri xwayland
+linux-image-amd64 live-boot live-config live-config-systemd systemd-sysv sway swaybg waybar foot fuzzel lightdm network-manager nftables firefox-esr tor python3 fonts-dejavu-core firmware-iwlwifi libgl1-mesa-dri xwayland

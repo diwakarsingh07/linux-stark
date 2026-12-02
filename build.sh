@@ -22,4 +22,14 @@ gcc -O3 -std=c11 "${baseline[@]}" -shared -fPIC -pthread src/staxr_core/staxr_gr
 gcc -O3 -std=c11 "${baseline[@]}" -DBIO_LIBRARY -shared -fPIC src/staxr_core/{telemetry,stark_biocore}.c -L"$core" -lstaxr_grid -Wl,-rpath,'$ORIGIN' -o "$core/libstaxr_biocore.so"
 install -m 644 src/staxr_core/{staxr_memory_bridge,stark_biocore}.py "$core/"
 chmod +x "$dest"/staxr-*
+# Register the native greeter as a Debian package so APT knows it supplies
+# LightDM's greeter interface, including during subsequent package upgrades.
+greeter=$(mktemp -d)
+trap 'rm -rf "$greeter"' EXIT
+install -Dm644 packaging/staxr-greeter/control "$greeter/DEBIAN/control"
+for path in usr/share/xgreeters/staxr-login.desktop usr/local/libexec/staxr-login; do
+    install -D --preserve-timestamps --mode="$(stat -c %a "config/includes.chroot/$path")" "config/includes.chroot/$path" "$greeter/$path"
+done
+mkdir -p config/packages.chroot
+dpkg-deb --root-owner-group --build "$greeter" config/packages.chroot/staxr-greeter_1.0-1_all.deb
 lb build
