@@ -14,7 +14,7 @@ Maintainer: Staxr OS <staxr@localhost>
 Description: STAXR Working Lab, Orbit data and desktop launchers
 END
 base=config/includes.chroot
-for name in staxr-hud staxr-orbit staxr-assistant staxr-menu staxr-browser staxr-compute; do
+for name in staxr-hud staxr-orbit staxr-assistant staxr-menu staxr-browser staxr-compute staxr-dock staxr-files; do
     install -Dm755 "$base/usr/local/bin/$name" "$stage/usr/local/bin/$name"
 done
 mkdir -p "$stage/usr/share/staxr"

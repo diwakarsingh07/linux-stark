@@ -1,0 +1,52 @@
+#!/usr/bin/python3
+"""Open the system file manager or browse local files on a minimal live image."""
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tkinter as tk
+from tkinter import messagebox
+
+for program in ("thunar","pcmanfm","nautilus"):
+    if shutil.which(program):
+        os.execlp(program,program,str(Path.home()))
+
+root=tk.Tk()
+root.title("STAXR Files")
+root.geometry("600x420")
+location=tk.StringVar()
+entries=[]
+def browse(path):
+    try:
+        items=sorted(path.iterdir(), key=lambda p:(not p.is_dir(),p.name.casefold()))
+    except OSError as exc:
+        messagebox.showerror("Files",str(exc))
+        return
+    location.set(str(path))
+    entries[:]=items
+    listing.delete(0,"end")
+    for item in items:
+        listing.insert("end", item.name+("/" if item.is_dir() else ""))
+
+def open_item(*_):
+    selected=listing.curselection()
+    if selected:
+        path=entries[selected[0]]
+        if path.is_dir():
+            browse(path)
+        else:
+            try:
+                subprocess.Popen(["gio","open",str(path)])
+            except OSError as exc:
+                messagebox.showerror("Files",str(exc))
+
+top=tk.Frame(root)
+top.pack(fill="x")
+tk.Button(top,text="↑",command=lambda:browse(Path(location.get()).parent)).pack(side="left")
+tk.Label(top,textvariable=location,anchor="w").pack(side="left")
+listing=tk.Listbox(root,bg="#101f29",fg="#d6f4f8",selectbackground="#235965")
+listing.pack(fill="both",expand=True)
+listing.bind("<Double-1>",open_item)
+listing.bind("<Return>",open_item)
+browse(Path.home())
+root.mainloop()
