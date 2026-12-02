@@ -1,0 +1,22 @@
+#!/bin/sh
+set -eu
+version=$1
+output=$2
+case "$version" in ''|*[!0-9]*) exit 2;; esac
+stage=$(mktemp -d)
+trap 'rm -rf "$stage"' EXIT
+mkdir -p "$stage/DEBIAN"
+cat > "$stage/DEBIAN/control" <<END
+Package: staxr-desktop
+Version: 1.$version
+Architecture: all
+Maintainer: Staxr OS <staxr@localhost>
+Description: STAXR Working Lab, Orbit data and desktop launchers
+END
+base=config/includes.chroot
+for name in staxr-hud staxr-orbit staxr-assistant staxr-menu staxr-browser staxr-compute; do
+    install -Dm755 "$base/usr/local/bin/$name" "$stage/usr/local/bin/$name"
+done
+mkdir -p "$stage/usr/share/staxr"
+cp -a "$base/usr/share/staxr/orbit" "$stage/usr/share/staxr/"
+dpkg-deb --root-owner-group --build "$stage" "$output"

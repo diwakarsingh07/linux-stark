@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+python3 -m venv /opt/staxr-update
+/opt/staxr-update/bin/pip install --no-cache-dir 'sigstore==3.6.7'

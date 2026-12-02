@@ -32,4 +32,8 @@ for path in usr/share/xgreeters/staxr-login.desktop usr/local/libexec/staxr-logi
 done
 mkdir -p config/packages.chroot
 dpkg-deb --root-owner-group --build "$greeter" config/packages.chroot/staxr-greeter_1.0-1_all.deb
+baseline_pkg=config/includes.chroot/var/lib/staxr-update/baseline
+mkdir -p "$baseline_pkg"
+updates/package 0 "$baseline_pkg/package.deb"
+cp "$baseline_pkg/package.deb" config/packages.chroot/staxr-desktop_1.0_all.deb
 lb build

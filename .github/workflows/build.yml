@@ -2,9 +2,14 @@ name: Build Staxr live ISO
 on:
   workflow_dispatch:
   push:
+    branches: [main]
     paths:
       - .github/workflows/build.yml
       - build.sh
+      - config/**
+      - src/**
+      - packaging/**
+      - updates/**
 permissions:
   contents: read
 jobs:

@@ -145,6 +145,7 @@ for name in ("Network","Orbit","Calendar"):
 for name,args in [("Terminal",["foot"]),("Firefox",["staxr-browser","direct"]),
                   ("Tor Browser",["staxr-browser","proxy"]),("JARVIS",["foot","staxr-assistant"])]:
     button(dock,name,lambda a=args:launch(a),side="left")
+button(rail,"Updates",lambda:launch(["foot","--hold","staxr-update","check"]))
 show("Network")
 executor=ThreadPoolExecutor(max_workers=1)
 history=[]

@@ -60,3 +60,19 @@ sudo bash build.sh
 ```
 
 The ISO appears in the repository root. To build on GitHub, open **Build Staxr live ISO**, select **Run workflow**, and download `staxr-amd64` from the successful run's Artifacts section. The separate Working Lab verification workflow exercises the desktop on a virtual display. [ISO workflow](https://github.com/diwakarsingh07/linux-stark/actions/workflows/build.yml) · [Desktop verification](https://github.com/diwakarsingh07/linux-stark/actions/workflows/verify-lab.yml)
+
+### STAXR updates from GitHub
+
+Push desktop changes to main under `config/includes.chroot/usr/local/bin` or
+`config/includes.chroot/usr/share/staxr/orbit`. GitHub Actions packages the six desktop
+launchers and Orbit data, tests a package upgrade and downgrade, then publishes
+a numbered GitHub Release with a Sigstore bundle. The client checks the signing
+workflow identity and main branch before handing the package to dpkg.
+
+Open **Updates** in Working Lab or run `staxr-update check`. In an administrator
+shell use `staxr-update apply` or `staxr-update rollback`, then reopen Working Lab.
+On live media add `--live-session` to explicitly change the overlay. Booting
+without persistence discards that overlay. Changes to the kernel, drivers, core
+libraries, updater or login system are delivered in the full architecture-specific
+ISO from the Build Staxr live ISO workflow. Existing ISOs need one replacement
+with an updater-enabled build.

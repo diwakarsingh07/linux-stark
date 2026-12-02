@@ -1,0 +1,104 @@
+#!/usr/bin/python3 -I
+"""Install a signed STAXR desktop package or restore the previous version."""
+import argparse
+import fcntl
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+import urllib.request
+
+REPO = "diwakarsingh07/linux-stark"
+SITE = "https://github.com/" + REPO
+STATE = Path("/var/lib/staxr-update")
+IDENTITY = SITE + "/.github/workflows/updates.yml@refs/heads/main"
+ENV = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "HOME": "/root"}
+
+def run(*args):
+    return subprocess.check_output(args, text=True, env=ENV).strip()
+
+def installed():
+    return run("dpkg-query", "-W", "-f=${Version}", "staxr-desktop")
+
+def fetch(url, limit):
+    with urllib.request.urlopen(url, timeout=40) as response:
+        data = response.read(limit + 1)
+    if len(data) > limit:
+        raise ValueError("Update exceeds size limit")
+    return data
+
+def newest():
+    releases = json.loads(fetch(f"https://api.github.com/repos/{REPO}/releases?per_page=100", 8<<20))
+    versions = [int(m[1]) for r in releases
+                if not r["draft"] and not r["prerelease"]
+                and (m := re.fullmatch(r"desktop-1\.([0-9]+)", r["tag_name"]))]
+    if not versions:
+        raise ValueError("No published desktop update yet")
+    return "1." + str(max(versions))
+
+def verify(folder, version):
+    deb = folder / "package.deb"
+    if folder != STATE / "baseline":
+        run("/opt/staxr-update/bin/python", "-I", "-m", "sigstore", "verify", "identity",
+            "--cert-identity", IDENTITY, "--cert-oidc-issuer", "https://token.actions.githubusercontent.com",
+            "--bundle", folder / "bundle.json", deb)
+    if run("dpkg-deb","-f",deb,"Package") != "staxr-desktop" or run("dpkg-deb","-f",deb,"Version") != version:
+        raise ValueError("Package identity or version mismatch")
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=("check","apply","rollback"), nargs="?", default="check")
+    parser.add_argument("--live-session", action="store_true",
+                        help="Apply to the current live overlay; changes may disappear after reboot")
+    args = parser.parse_args()
+    current = installed()
+    if args.action == "check":
+        print(f"Installed desktop {current} | Published {newest()}")
+        print(f"Full OS images: {SITE}/actions/workflows/build.yml")
+        return
+    if os.geteuid():
+        raise ValueError("Run this command from an administrator shell")
+    if not args.live_session and "boot=live" in Path("/proc/cmdline").read_text().split():
+        raise ValueError(f"For temporary desktop updates add --live-session. Full OS images: {SITE}/actions/workflows/build.yml")
+    with (STATE / "lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        current = installed()
+        previous = STATE / "previous"
+        if args.action == "rollback":
+            version = previous.read_text().strip()
+        else:
+            version = newest()
+            if int(version.split(".")[1]) <= int(current.split(".")[1]):
+                print("Desktop is current")
+                return
+        if not re.fullmatch(r"1\.[0-9]+", version):
+            raise ValueError("Invalid version")
+        folder = STATE / ("baseline" if version == "1.0" else version)
+        if not folder.exists():
+            if args.action == "rollback":
+                raise ValueError("Previous package unavailable")
+            stage = Path(tempfile.mkdtemp(dir=STATE))
+            try:
+                url = f"{SITE}/releases/download/desktop-{version}/staxr-desktop"
+                (stage/"package.deb").write_bytes(fetch(url+".deb",64<<20))
+                (stage/"bundle.json").write_bytes(fetch(url+".sigstore.json",2<<20))
+                verify(stage,version)
+                stage.rename(folder)
+            finally:
+                shutil.rmtree(stage,ignore_errors=True)
+        verify(folder,version)
+        # Record the recovery target before dpkg changes the installed package.
+        pending = STATE / "previous.tmp"
+        pending.write_text(current+"\n")
+        pending.replace(previous)
+        subprocess.run(["dpkg","-i",folder/"package.deb"],env=ENV,check=True)
+        print(f"Desktop {version} installed. Reopen Working Lab.")
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError,ValueError,subprocess.SubprocessError) as error:
+        raise SystemExit(str(error))
