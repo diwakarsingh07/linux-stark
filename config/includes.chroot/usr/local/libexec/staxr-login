@@ -2,7 +2,7 @@
 import gi
 gi.require_version("Gtk", "3.0")
 gi.require_version("LightDM", "1")
-from gi.repository import Gdk, Gtk, LightDM
+from gi.repository import Gdk, GLib, Gtk, LightDM
 
 greeter = LightDM.Greeter()
 window = Gtk.Window(title="STAXR Login")
@@ -55,9 +55,13 @@ def submit(*_):
 
 def complete(client):
     if client.get_is_authenticated():
-        if client.start_session_sync("sway"):
-            return
-        status.set_text("Could not start desktop")
+        try:
+            if client.start_session_sync("sway"):
+                return
+        except GLib.Error as error:
+            status.set_text(f"Password accepted. Sway could not start: {error.message}")
+        else:
+            status.set_text("Password accepted. Sway could not start.")
     else:
         status.set_text("Sign-in failed. Try again.")
     client.authenticate("dsr")
