@@ -15,10 +15,11 @@ dest=config/includes.chroot/usr/local/bin
 mkdir -p "$dest"
 gcc -O2 -Wall -Wextra -Werror src/stats.c -o "$dest/staxr-stats"
 gcc -O2 -Wall -Wextra -Werror src/disk.c -o "$dest/staxr-disk"
-gcc -O2 -std=c11 "${baseline[@]}" -Wall -Wextra -Werror src/staxr_core/telemetry.c -o "$dest/staxr-telemetry"
+gcc -O2 -std=c11 "${baseline[@]}" -Wall -Wextra -Werror src/staxr_core/{telemetry,stark_biocore,staxr_grid}.c -pthread -lrt -o "$dest/staxr-telemetry"
 core=config/includes.chroot/usr/local/lib/staxr_core
 mkdir -p "$core"
 gcc -O3 -std=c11 "${baseline[@]}" -shared -fPIC -pthread src/staxr_core/staxr_grid.c -lrt -o "$core/libstaxr_grid.so"
-install -m 644 src/staxr_core/staxr_memory_bridge.py "$core/"
+gcc -O3 -std=c11 "${baseline[@]}" -DBIO_LIBRARY -shared -fPIC src/staxr_core/{telemetry,stark_biocore}.c -L"$core" -lstaxr_grid -Wl,-rpath,'$ORIGIN' -o "$core/libstaxr_biocore.so"
+install -m 644 src/staxr_core/{staxr_memory_bridge,stark_biocore}.py "$core/"
 chmod +x "$dest"/staxr-*
 lb build

@@ -14,6 +14,8 @@ int grid_fd(void); /* owned duplicate for Python's mmap; caller closes */
 size_t grid_bytes(void); /* mapped bytes including 64-byte header */
 uint64_t xy_to_morton(uint32_t x,uint32_t y);
 void morton_to_xy(uint64_t m,uint32_t *x,uint32_t *y);
+/* Atomic Morton-order payload word. A sequence of loads can span a restore. */
+int grid_read_word(uint64_t word,uint64_t *out);
 int grid_read_2bit(uint32_t x,uint32_t y);
 int grid_write_2bit(uint32_t x,uint32_t y,unsigned value);
 int grid_read_4bit(uint32_t x,uint32_t y);

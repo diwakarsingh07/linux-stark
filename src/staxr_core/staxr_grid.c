@@ -1,6 +1,7 @@
 #define _GNU_SOURCE
 #include "staxr_grid.h"
 #include <errno.h>
+#include <sched.h>
 #include <fcntl.h>
 #include <libgen.h>
 #include <pthread.h>
@@ -23,6 +24,36 @@ static pthread_mutex_t mutex=PTHREAD_MUTEX_INITIALIZER;
 static int fd=-1;
 static Header *grid;
 static size_t bytes;
+/* SC pins protect mapping lifetime across grid_close; payload loads are relaxed. */
+static Header *published;
+static unsigned readers;
+_Static_assert(__atomic_always_lock_free(8,0),"64-bit lock-free loads required");
+static Header *pin(void){
+    __atomic_add_fetch(&readers,1,__ATOMIC_SEQ_CST);
+    return __atomic_load_n(&published,__ATOMIC_SEQ_CST);
+}
+static void unpin(void){ __atomic_sub_fetch(&readers,1,__ATOMIC_SEQ_CST); }
+int grid_read_word(uint64_t word,uint64_t *out){
+    Header *h=pin();
+    int error=!h?EBADF:(!out || word>=((uint64_t)h->side*h->side*h->bits+63)/64)?EINVAL:0;
+    if(!error)*out=__atomic_load_n((uint64_t *)(h+1)+word,__ATOMIC_RELAXED);
+    unpin();
+    if(error){errno=error;return -1;}
+    return 0;
+}
+static int fast_read(uint32_t x,uint32_t y,unsigned bits){
+    Header *h=pin();
+    int error=!h?EBADF:(bits!=h->bits || x>=h->side || y>=h->side)?EINVAL:0;
+    int result=-1;
+    if(!error){
+        uint64_t bit=xy_to_morton(x,y)*bits;
+        uint64_t word=__atomic_load_n((uint64_t *)(h+1)+bit/64,__ATOMIC_RELAXED);
+        result=(word>>(bit%64))&((1u<<bits)-1);
+    }
+    unpin();
+    if(error)errno=error;
+    return result;
+}
 
 static int fail(int e){errno=e;return -1;}
 static int lockfile(int f,int op){
@@ -78,6 +109,7 @@ int grid_open(uint32_t side,unsigned bits,int create){
         munmap(h,n);errno=EINVAL;goto cleanup;
     }
     grid=h;bytes=n;fd=f;
+    __atomic_store_n(&published,h,__ATOMIC_SEQ_CST);
     lockfile(f,LOCK_UN);
     pthread_mutex_unlock(&mutex);
     return 0;
@@ -91,6 +123,8 @@ error:
 }
 void grid_close(void){
     pthread_mutex_lock(&mutex);
+    __atomic_store_n(&published,NULL,__ATOMIC_SEQ_CST);
+    while(__atomic_load_n(&readers,__ATOMIC_SEQ_CST))sched_yield();
     if(fd>=0){munmap(grid,bytes);close(fd);fd=-1;grid=NULL;bytes=0;}
     pthread_mutex_unlock(&mutex);
 }
@@ -116,8 +150,12 @@ static unsigned cell(uint64_t index,unsigned bits,int write,unsigned val){
     uint64_t offset=index*bits;
     unsigned shift=offset%64,mask=(1u<<bits)-1;
     uint64_t *word=&words[offset/64];
-    if(write)*word=(*word&~((uint64_t)mask<<shift))|((uint64_t)val<<shift);
-    return (*word>>shift)&mask;
+    uint64_t current=__atomic_load_n(word,__ATOMIC_RELAXED);
+    if(write){
+        current=(current&~((uint64_t)mask<<shift))|((uint64_t)val<<shift);
+        __atomic_store_n(word,current,__ATOMIC_RELAXED);
+    }
+    return (current>>shift)&mask;
 }
 static int access_cell(uint32_t x,uint32_t y,unsigned b,int write,unsigned v){
     if(enter(write?LOCK_EX:LOCK_SH)<0)return -1;
@@ -126,8 +164,8 @@ static int access_cell(uint32_t x,uint32_t y,unsigned b,int write,unsigned v){
     unsigned r=cell(xy_to_morton(x,y),b,write,v);
     return leave(write?0:(int)r);
 }
-int grid_read_2bit(uint32_t x,uint32_t y){return access_cell(x,y,2,0,0);}
-int grid_read_4bit(uint32_t x,uint32_t y){return access_cell(x,y,4,0,0);}
+int grid_read_2bit(uint32_t x,uint32_t y){return fast_read(x,y,2);}
+int grid_read_4bit(uint32_t x,uint32_t y){return fast_read(x,y,4);}
 int grid_write_2bit(uint32_t x,uint32_t y,unsigned v){return access_cell(x,y,2,1,v);}
 int grid_write_4bit(uint32_t x,uint32_t y,unsigned v){return access_cell(x,y,4,1,v);}
 int grid_scan_block8x8(uint32_t x,uint32_t y,unsigned v,uint64_t *out){
@@ -197,7 +235,9 @@ int grid_load_snapshot(const char *path){
     data=aligned_alloc(64,bytes-64);
     if(!data||transfer(f,data,bytes-64,0))goto end;
     if(digest(data,bytes-64)!=h.checksum){errno=EBADMSG;goto end;}
-    memcpy(grid+1,data,bytes-64);r=0;
+    for(size_t i=0;i<(bytes-64)/8;i++)
+        __atomic_store_n((uint64_t *)(grid+1)+i,((uint64_t *)data)[i],__ATOMIC_RELAXED);
+    r=0;
 end:{
     int e=errno;if(f>=0)close(f);free(data);errno=e;return leave(r);
 }}

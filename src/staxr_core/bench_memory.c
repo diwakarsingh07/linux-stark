@@ -39,7 +39,7 @@ int main(void){
                 sum+=(unsigned)v;
             }
             printf("%u-bit %s bytes=%zu ns/lookup=%.2f checksum=%u\n",bits,
-                   packed?"packed synchronized":"plain",packed?grid_bytes():N*N*sizeof *plain,
+                   packed?"packed atomic":"plain",packed?grid_bytes():N*N*sizeof *plain,
                    (now()-start)*1e9/LOOKUPS,sum);
             if(packed && sum!=expected)goto cleanup;
             expected=sum;
