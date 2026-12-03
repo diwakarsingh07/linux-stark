@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Browser
+Icon=web-browser
+Exec=staxr-browser direct
+Categories=Network;WebBrowser;

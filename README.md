@@ -1,6 +1,6 @@
 # Staxr OS
 
-Staxr OS is a Debian 13 amd64 live desktop built around Sway and Waybar. Its native Working Lab puts a network view, calendar or interactive globe in the centre and keeps CPU, memory, disk and network readings visible alongside it. The desktop targets laptops with integrated graphics, including 11th-generation Intel Core i3 systems.
+Staxr OS is a Debian 13 amd64 and arm64 live desktop with Xfce and an optional Sway session. Its native Working Lab puts a network view, calendar or interactive globe in the centre and keeps CPU, memory, disk and network readings visible alongside it. The desktop targets laptops with integrated graphics, including 11th-generation Intel Core i3 systems.
 
 ## License
 
@@ -8,19 +8,11 @@ Copyright © 2026 Diwakar. The [Staxr Industries Personal Proprietary License](L
 
 ## Download and boot
 
-1. Sign in to GitHub and [download the Staxr OS build ZIP](https://github.com/diwakarsingh07/linux-stark/actions/runs/46420669034/artifacts/15379956444) (about 1.50 GB).
-2. Extract `live-image-amd64.hybrid.iso`. Attach it to a virtual machine as an optical disk and boot the live session. Select **Sway** if LightDM asks for a session. The image is live-only.
-3. Working Lab is configured to open at login. Select **Orbit** to open the globe in the centre panel, or **Network** to view the local interfaces. The BMW wallpaper appears behind desktop windows.
+1. Download your architecture from the latest successful [ISO build](https://github.com/diwakarsingh07/linux-stark/actions/workflows/build.yml). For Intel PCs select amd64.
+2. Extract and attach the ISO to the virtual optical drive. Attach the optional settings disk before first boot.
+3. Select STAXR Desktop at sign-in. Open Working Lab from the dock.
 
-GitHub Actions built and uploaded this image on 30 November 2026 from commit `2e2ab81`. Hardware boot, Wi-Fi, suspend and desktop performance on the target i3 still need verification. If the artifact expires, use the build instructions below. [Build log](https://github.com/diwakarsingh07/linux-stark/actions/runs/46420669034)
-
-**SHA-256 of the downloaded ZIP** (before extraction):
-
-```text
-22e4b93b6ddab0636402dc342499d46d3f694a76eadaddea98c83d9e21eec17d
-```
-
-## Desktop shortcuts
+## Sway desktop shortcuts
 
 Super is the Windows-logo key on most PC keyboards.
 
@@ -84,3 +76,19 @@ changes take effect the next time the greeter starts. On live media, keep the
 VM running unless persistence is configured. Kernel and boot image changes
 still use the full ISO. Existing updater-equipped images can bootstrap the
 new client using the previous privileged desktop apply command.
+
+### STAXR desktop and saved sessions
+
+Select STAXR Desktop at sign-in for Xfce, Thunar, Settings, a searchable Start
+menu and a centred launcher panel. The upper panel restores minimized windows and
+opens the session power dialog. Sleep availability depends on the machine.
+The desktop telemetry overlay displays actual CPU, memory and disk readings.
+Sway remains selectable.
+
+For VirtualBox persistence download the settings-disk artifact from the same
+ISO build. Extract the VDI once and attach it as an existing SATA hard disk
+with the VM powered off. Keep the ISO in the optical drive and boot from it.
+Set the password on the first boot with that VDI attached. Subsequent live
+boots reuse the same password, settings and files. Keep that same VDI when
+updating the ISO. The disk is unencrypted; keep it private. With no matching
+settings disk attached, sessions remain temporary.

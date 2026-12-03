@@ -1,4 +1,5 @@
 #!/usr/bin/python3
+from pathlib import Path
 import gi
 gi.require_version("Gtk", "3.0")
 gi.require_version("LightDM", "1")
@@ -20,6 +21,13 @@ password = Gtk.Entry()
 password.set_visibility(False)
 password.set_placeholder_text("Password")
 panel.add(password)
+sessions = Gtk.ComboBoxText()
+for name, title, path in (("xfce","STAXR Desktop","/usr/share/xsessions/xfce.desktop"),
+                          ("sway","Sway","/usr/share/wayland-sessions/sway.desktop")):
+    if Path(path).is_file():
+        sessions.append(name,title)
+sessions.set_active(0)
+panel.add(sessions)
 button = Gtk.Button(label="Sign in")
 panel.add(button)
 status = Gtk.Label()
@@ -56,12 +64,12 @@ def submit(*_):
 def complete(client):
     if client.get_is_authenticated():
         try:
-            if client.start_session_sync("sway"):
+            if client.start_session_sync(sessions.get_active_id()):
                 return
         except GLib.Error as error:
-            status.set_text(f"Password accepted. Sway could not start: {error.message}")
+            status.set_text(f"Password accepted. Desktop could not start: {error.message}")
         else:
-            status.set_text("Password accepted. Sway could not start.")
+            status.set_text("Password accepted. Desktop could not start.")
     else:
         status.set_text("Sign-in failed. Try again.")
     client.authenticate("dsr")

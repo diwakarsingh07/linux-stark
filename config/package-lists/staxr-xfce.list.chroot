@@ -1,0 +1,2 @@
+xfce4-session xfwm4 xfdesktop4 xfce4-panel xfce4-whiskermenu-plugin xfce4-settings xfce4-power-manager xfce4-terminal thunar gvfs dbus-x11 xserver-xorg conky-all xdotool xfce4-screensaver adwaita-icon-theme
+gir1.2-wnck-3.0

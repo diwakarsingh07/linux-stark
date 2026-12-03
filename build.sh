@@ -10,7 +10,7 @@ case "$arch" in
 esac
 # Expand the kernel metapackage for this builder.
 sed "s/linux-image-amd64/$kernel/g" config/package-lists/staxr.packages > config/package-lists/staxr.list.chroot
-lb config --mirror-bootstrap https://deb.debian.org/debian --mirror-chroot https://deb.debian.org/debian --mode debian --distribution trixie --architectures "$arch" --bootloaders "$boot" --binary-images iso-hybrid --debian-installer none --archive-areas "main non-free-firmware" --bootappend-live "boot=live components username=dsr noautologin quiet splash"
+lb config --mirror-bootstrap https://deb.debian.org/debian --mirror-chroot https://deb.debian.org/debian --mode debian --distribution trixie --architectures "$arch" --bootloaders "$boot" --binary-images iso-hybrid --debian-installer none --archive-areas "main non-free-firmware" --bootappend-live "boot=live components persistence persistence-label=staxr-data username=dsr noautologin quiet splash"
 dest=config/includes.chroot/usr/local/bin
 mkdir -p "$dest"
 gcc -O2 -Wall -Wextra -Werror src/stats.c -o "$dest/staxr-stats"

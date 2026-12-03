@@ -61,9 +61,10 @@ def minimize():
     except OSError:
         root.iconify()
 
-button(header,"×",root.destroy,side="right")
-button(header,"□",toggle_fullscreen,side="right")
-button(header,"−",minimize,side="right")
+if os.environ.get("SWAYSOCK"):
+    button(header,"×",root.destroy,side="right")
+    button(header,"□",toggle_fullscreen,side="right")
+    button(header,"−",minimize,side="right")
 clock.pack(side="right",padx=12)
 def tick():
     clock.config(text=datetime.datetime.now().strftime("%a %d %b  %H:%M:%S"))
@@ -146,8 +147,9 @@ def show(name):
 
 for name in ("Network","Orbit","Calendar"):
     navigation[name]=button(rail,name,lambda n=name:show(n))
-for name,args in [("Terminal",["foot"]),("Firefox",["staxr-browser","direct"]),
-                  ("Tor Browser",["staxr-browser","proxy"]),("JARVIS",["foot","staxr-assistant"])]:
+terminal="foot" if os.environ.get("SWAYSOCK") else "x-terminal-emulator"
+for name,args in [("Terminal",[terminal]),("Firefox",["staxr-browser","direct"]),
+                  ("Tor Browser",["staxr-browser","proxy"]),("JARVIS",([terminal,"staxr-assistant"] if terminal=="foot" else [terminal,"-e","staxr-assistant"]))]:
     button(dock,name,lambda a=args:launch(a),side="left")
 button(rail,"Updates",lambda:launch(["staxr-update-center"]))
 show("Network")

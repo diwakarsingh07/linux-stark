@@ -37,3 +37,23 @@ jobs:
           name: staxr-${{ matrix.arch }}
           path: live-image-*.iso
           if-no-files-found: error
+
+  settings-disk:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Create empty persistent settings disk for VirtualBox
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y qemu-utils
+          mkdir seed
+          echo '/ union' > seed/persistence.conf
+          truncate -s 8G settings.raw
+          mkfs.ext4 -q -F -L staxr-data -d seed settings.raw
+          test "$(debugfs -R 'cat /persistence.conf' settings.raw 2>/dev/null)" = '/ union'
+          e2fsck -fn settings.raw
+          qemu-img convert -f raw -O vdi settings.raw staxr-settings.vdi
+          qemu-img compare -f raw -F vdi settings.raw staxr-settings.vdi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: staxr-settings-disk
+          path: staxr-settings.vdi
