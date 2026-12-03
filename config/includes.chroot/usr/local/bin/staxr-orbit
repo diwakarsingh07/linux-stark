@@ -1,6 +1,8 @@
 #!/usr/bin/python3
 """Native orthographic atlas. Coordinates are longitude, latitude in degrees."""
 import sys
+import subprocess
+import shutil
 sys.path.insert(0, '/usr/share/staxr/orbit')
 from orbit_layers import load_layer, hemisphere
 from PIL import ImageTk
@@ -41,6 +43,12 @@ def main(parent=None):
     layer_results = queue.Queue()
     controls = tk.Frame(root,bg='#09151c')
     controls.pack(before=c,fill='x')
+    def earth():
+        if not shutil.which("marble"):
+            status.set("Earth needs the Debian marble package.")
+            return
+        subprocess.Popen(["staxr-earth"])
+    tk.Button(controls,text="Explore Earth",command=earth).pack(side="left")
     from orbit_console import console
     high=tk.BooleanVar(value=False)
     scale=1.

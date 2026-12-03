@@ -92,3 +92,16 @@ Set the password on the first boot with that VDI attached. Subsequent live
 boots reuse the same password, settings and files. Keep that same VDI when
 updating the ISO. The disk is unencrypted; keep it private. With no matching
 settings disk attached, sessions remain temporary.
+
+### Earth and reactor gauges
+
+Choose **Explore Earth** from Working Lab, Orbit, or the desktop gauges. Marble
+opens the worldwide OpenStreetMap theme. Rotate the globe, search for a place
+(include district and country for ambiguous names), then zoom for streets.
+New tiles and online place searches require internet. Earth is a cartographic
+globe; available village names and local detail depend on map coverage.
+Orbit's offline outline view and instrument layers remain available separately.
+On an older ISO install the native dependencies before applying the desktop update:
+
+    sudo apt update
+    sudo apt install marble marble-plugins python3-gi-cairo

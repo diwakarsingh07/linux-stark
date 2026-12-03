@@ -1,0 +1,2 @@
+#!/bin/sh
+exec marble --map earth/openstreetmap/openstreetmap.dgml "$@"

@@ -2,4 +2,4 @@
 Type=Application
 Name=STAXR desktop telemetry
 OnlyShowIn=XFCE;
-Exec=conky -c /usr/share/staxr/desktop/telemetry.conf
+Exec=staxr-reactor

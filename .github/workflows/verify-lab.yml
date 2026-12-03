@@ -40,3 +40,17 @@ jobs:
           assert not failures, failures
           root.destroy()
           PY
+      - name: Render both reactor gauges on a virtual desktop
+        run: |
+          sudo apt-get install -y python3-gi-cairo gir1.2-gtk-3.0
+          xvfb-run -a /usr/bin/python3 - <<'PY'
+          import runpy, cairo
+          m = runpy.run_path('/usr/local/bin/staxr-reactor')
+          w = m['Reactor']()
+          w.previous = (0, 0)
+          assert w.sample()
+          assert 0 <= w.cpu <= 100 and 0 <= w.ram <= 100
+          surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, 240, 126)
+          w.draw_rings(None, cairo.Context(surface))
+          assert len(set(bytes(surface.get_data()))) > 30
+          PY

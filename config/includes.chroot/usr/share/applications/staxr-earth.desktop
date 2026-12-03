@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=STAXR Earth
+Comment=Explore the globe and search OpenStreetMap places
+Exec=staxr-earth
+Icon=globe
+Categories=Education;Geography;

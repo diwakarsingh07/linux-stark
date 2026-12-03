@@ -137,7 +137,7 @@ def show(name):
                 interfaces.column(key,width=width,minwidth=50,anchor="w")
             interfaces.tag_configure("alternate",background="#0d1d26")
             interfaces.pack(fill="both",expand=True,padx=9,pady=6)
-            button(f,"Open orbital globe",lambda:show("Orbit"))
+            button(f,"Explore Earth · towns and streets",lambda:launch(["staxr-earth"]))
         views[name]=f
     for frame in views.values():
         frame.pack_forget()

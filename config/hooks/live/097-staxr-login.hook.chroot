@@ -17,3 +17,6 @@ test ! -e /usr/share/xgreeters/lightdm-gtk-greeter.desktop
 test -f /usr/share/xgreeters/staxr-login.desktop
 test -f /usr/share/xsessions/xfce.desktop
 for app in thunar xfce4-settings-manager xfce4-session-logout xfwm4 conky; do command -v "$app"; done
+command -v marble
+test -n "$(find /usr/share -path '*/earth/openstreetmap/openstreetmap.dgml' -print -quit)"
+python3 -c 'import cairo, gi; gi.require_foreign("cairo")'
