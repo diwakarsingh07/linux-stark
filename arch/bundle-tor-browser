@@ -1,0 +1,18 @@
+#!/bin/sh
+set -eu
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+export GNUPGHOME="$tmp/gnupg"
+install -dm700 "$GNUPGHOME"
+get() { curl --fail --show-error --silent --location --retry 3 --proto '=https' --proto-redir '=https' "$1" -o "$2"; }
+platform=x86_64
+get "https://aus1.torproject.org/torbrowser/update_3/release/download-linux-$platform.json" "$tmp/release"
+url=$(jq -er '.binary | select(startswith("https://dist.torproject.org/torbrowser/"))' "$tmp/release")
+get "$url" "$tmp/browser"
+get "$url.asc" "$tmp/signature"
+gpg --batch --auto-key-locate nodefault,wkd --locate-keys torbrowser@torproject.org
+gpg --batch --export EF6E286DDA85EA2A4BA7DE684E2C6E8793298290 > "$tmp/keyring"
+test -s "$tmp/keyring"
+gpgv --keyring "$tmp/keyring" "$tmp/signature" "$tmp/browser"
+tar -tJf "$tmp/browser" tor-browser/Browser/start-tor-browser >/dev/null
+install -Dm644 "$tmp/browser" "$1/usr/share/staxr/tor-browser.tar.xz"

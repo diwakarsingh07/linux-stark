@@ -37,7 +37,7 @@ sed -i 's/Checking GitHub/Checking Arch mirrors/;s/"boot=live" in Path("\/proc\/
 install -Dm644 "$base/etc/issue" "$root/etc/issue"
 install -Dm644 arch/welcome.bash "$root/etc/staxr/welcome.bash"
 printf '\nsource /etc/staxr/welcome.bash\n' >> "$root/etc/skel/.bashrc"
-sed -i '/^if \[ "\${1:-}" = proxy \]; then$/a\    exec torbrowser-launcher' "$dest/staxr-browser"
+bash arch/bundle-tor-browser "$root"
 sed -i 's/exec firefox-esr /exec firefox /' "$dest/staxr-browser"
 sed -i 's/x-terminal-emulator/foot/g' "$dest/staxr-hud"
 sed -i 's/user-session=xfce/user-session=hyprland/' "$root/etc/lightdm/lightdm.conf.d/80-staxr.conf"
@@ -46,7 +46,7 @@ sed -i '/^set -eu$/a\if ! id dsr >/dev/null 2>\&1; then useradd -m -s /bin/bash 
 sed -i 's/After=live-config.service /After=/' "$units/staxr-account-setup.service"
 ln -sfn /usr/lib/systemd/system/lightdm.service "$units/display-manager.service"
 ln -sfn /usr/lib/systemd/system/graphical.target "$units/default.target"
-for service in NetworkManager nftables; do ln -sfn "/usr/lib/systemd/system/$service.service" "$units/multi-user.target.wants/$service.service"; done
+for service in NetworkManager nftables tor; do ln -sfn "/usr/lib/systemd/system/$service.service" "$units/multi-user.target.wants/$service.service"; done
 gcc -O2 src/stats.c -o "$dest/staxr-stats"
 gcc -O2 src/disk.c -o "$dest/staxr-disk"
 core=$root/usr/local/lib/staxr_core
