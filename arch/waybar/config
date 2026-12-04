@@ -10,7 +10,11 @@
     ],
     "modules-right": [
       "network",
-      "clock"
+      "clock",
+      "custom/minimize",
+      "custom/restore",
+      "custom/maximize",
+      "custom/close"
     ],
     "cpu": {
       "interval": 3,
@@ -47,6 +51,26 @@
     },
     "hyprland/window": {
       "max-length": 38
+    },
+    "custom/minimize": {
+      "format": "−",
+      "tooltip-format": "Minimize window",
+      "on-click": "hyprctl eval 'hl.dispatch(hl.dsp.window.move({workspace=\"special:minimized\",follow=false}))'"
+    },
+    "custom/restore": {
+      "format": "▤",
+      "tooltip-format": "Show or hide minimized windows",
+      "on-click": "hyprctl eval 'hl.dispatch(hl.dsp.workspace.toggle_special(\"minimized\"))'"
+    },
+    "custom/maximize": {
+      "format": "□",
+      "tooltip-format": "Maximize or restore window",
+      "on-click": "hyprctl eval 'hl.dispatch(hl.dsp.window.fullscreen({mode=\"maximized\",action=\"toggle\"}))'"
+    },
+    "custom/close": {
+      "format": "×",
+      "tooltip-format": "Close focused window",
+      "on-click": "hyprctl eval 'hl.dispatch(hl.dsp.window.close())'"
     }
   },
   {

@@ -11,3 +11,6 @@ button.active,label:hover {color:#48efff;background:#163947;}
 #clock { color: #fff0cf; }
 #custom-lab, #custom-earth { color: #74f5ff; }
 #custom-power { color: #ffb581; }
+
+#custom-minimize, #custom-maximize, #custom-restore, #custom-close { padding: 0 8px; color: #8febfa; }
+#custom-close:hover { color: #fff; background: #993d50; }

@@ -34,7 +34,8 @@ sed -i 's/base udev /base udev plymouth /' "$root/etc/mkinitcpio.conf.d/archiso.
 find "$profile/syslinux" "$profile/grub" "$profile/efiboot" -type f \( -name '*.cfg' -o -name '*.conf' \) -exec sed -i '/accessibility=on/!s/archisobasedir=/quiet splash archisobasedir=/' {} +
 sed -i 's/Checking GitHub/Checking Arch mirrors/;s/"boot=live" in Path("\/proc\/cmdline").read_text().split()/any(arg.startswith("archisobasedir=") for arg in Path("\/proc\/cmdline").read_text().split())/' "$dest/staxr-update-center"
 install -Dm644 "$base/etc/issue" "$root/etc/issue"
-printf 'case $- in *i*) printf "\\nWELCOME MR.DSR\\nPC owner: Diwakar\\n";; esac\n' > "$root/etc/skel/.bashrc"
+install -Dm644 arch/welcome.bash "$root/etc/staxr/welcome.bash"
+printf '\nsource /etc/staxr/welcome.bash\n' >> "$root/etc/skel/.bashrc"
 sed -i '/^if \[ "\${1:-}" = proxy \]; then$/a\    exec torbrowser-launcher' "$dest/staxr-browser"
 sed -i 's/exec firefox-esr /exec firefox /' "$dest/staxr-browser"
 sed -i 's/x-terminal-emulator/foot/g' "$dest/staxr-hud"
