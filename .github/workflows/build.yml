@@ -33,6 +33,7 @@ jobs:
       - name: Name the ISO Dsr OS 2
         run: |
           iso=$(ls out/*.iso | head -n 1)
+          sudo chown "$(id -u):$(id -g)" out "$iso"
           mv "$iso" "out/Dsr-OS-2-x86_64.iso"
           ls -lh out/*.iso
       - uses: actions/upload-artifact@v4
