@@ -14,3 +14,11 @@ button.active,label:hover {color:#48efff;background:#163947;}
 
 #custom-minimize, #custom-maximize, #custom-restore, #custom-close { padding: 0 8px; color: #8febfa; }
 #custom-close:hover { color: #fff; background: #993d50; }
+
+window#waybar.staxr-dock {
+  background: linear-gradient(130deg, rgba(15,54,72,0.96), rgba(4,15,24,0.94) 45%, rgba(9,34,50,0.96));
+  border: 1px solid #268aac;
+  border-top-color: #58d9f5;
+  border-radius: 3px 13px;
+}
+window#waybar.staxr-dock label { padding: 1px 8px; font-size: 16px; }

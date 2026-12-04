@@ -76,9 +76,9 @@
   {
     "name": "staxr-dock",
     "position": "bottom",
-    "width": 550,
-    "height": 38,
-    "margin-bottom": 8,
+    "width": 292,
+    "height": 30,
+    "margin-bottom": 5,
     "modules-center": [
       "custom/start",
       "custom/files",
@@ -89,32 +89,39 @@
       "custom/power"
     ],
     "custom/start": {
-      "format": "Start",
-      "on-click": "fuzzel"
+      "format": "✦",
+      "on-click": "fuzzel",
+      "tooltip-format": "Start"
     },
     "custom/files": {
-      "format": "Files",
-      "on-click": "thunar"
+      "format": "▤",
+      "on-click": "thunar",
+      "tooltip-format": "Files"
     },
     "custom/browser": {
-      "format": "Browser",
-      "on-click": "staxr-browser direct"
+      "format": "◎",
+      "on-click": "staxr-browser direct",
+      "tooltip-format": "Browser"
     },
     "custom/lab": {
-      "format": "Lab",
-      "on-click": "sh -c 'if hyprctl clients -j | python3 -c \"import json,sys; sys.exit(not any(w.get(\\\"class\\\")==\\\"StaxrLab\\\" for w in json.load(sys.stdin)))\"; then hyprctl eval \"hl.dispatch(hl.dsp.focus({workspace=[=[2]=]}))\"; else staxr-hud; fi'"
+      "format": "⌁",
+      "on-click": "sh -c 'if hyprctl clients -j | python3 -c \"import json,sys; sys.exit(not any(w.get(\\\"class\\\")==\\\"StaxrLab\\\" for w in json.load(sys.stdin)))\"; then hyprctl eval \"hl.dispatch(hl.dsp.focus({workspace=[=[2]=]}))\"; else staxr-hud; fi'",
+      "tooltip-format": "Lab"
     },
     "custom/settings": {
-      "format": "Settings",
-      "on-click": "staxr-control"
+      "format": "⚙",
+      "on-click": "staxr-control",
+      "tooltip-format": "Settings"
     },
     "custom/power": {
-      "format": "Power",
-      "on-click": "staxr-control power"
+      "format": "⏻",
+      "on-click": "staxr-control power",
+      "tooltip-format": "Power"
     },
     "custom/earth": {
-      "format": "Earth",
-      "on-click": "staxr-earth"
+      "format": "⊕",
+      "on-click": "staxr-earth",
+      "tooltip-format": "Earth"
     }
   }
 ]
