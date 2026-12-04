@@ -2,6 +2,27 @@
 #include "staxr_grid.h"
 #include <errno.h>
 #include <sched.h>
+#include <sys/socket.h>
+#include <sys/un.h>
+#include <unistd.h>
+#include <stdio.h>
+#include <stddef.h>
+
+/* Linux abstract datagram socket: no stale pathname after viewer exit. */
+static void notify_fold(uint64_t block, unsigned bits, unsigned a, unsigned c,
+                        unsigned from, unsigned target) {
+    struct sockaddr_un addr = {.sun_family = AF_UNIX};
+    int n = snprintf(addr.sun_path + 1, sizeof(addr.sun_path)-1,
+                     "staxr-fold-%lu", (unsigned long)getuid());
+    int fd = socket(AF_UNIX, SOCK_DGRAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
+    if (fd < 0) return;
+    char msg[128];
+    int len = snprintf(msg, sizeof(msg), "%llu %u %u %u %u %u",
+                       (unsigned long long)block, bits, a, c, from, target);
+    sendto(fd, msg, len, MSG_DONTWAIT, (struct sockaddr *)&addr,
+           offsetof(struct sockaddr_un, sun_path) + 1 + n);
+    close(fd);
+}
 #include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
@@ -95,7 +116,9 @@ int bio_activate(Bio *b,unsigned a,unsigned c){
     unsigned displaced=v->owner[target];
     v->pos[c]=target;v->owner[target]=c;
     v->pos[displaced]=from;v->owner[from]=displaced;
-    pack(b,v);atomic_store(&b->active,i);return 1;
+    pack(b,v);atomic_store(&b->active,i);
+    notify_fold(b->block,v->bits,a,c,from,target);
+    return 1;
 }
 void bio_sample(Bio *b,int temp,int avail,unsigned mask,unsigned sig,BioHook hook,void *ctx){
     unsigned prev=b->flags,f=prev;

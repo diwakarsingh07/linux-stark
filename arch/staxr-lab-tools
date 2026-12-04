@@ -70,6 +70,53 @@ if sys.argv[1] == "Morton":
             status.config(text="Waiting for readable Morton grid")
         root.after(1000,render)
     render()
+    import socket
+    fold = tk.Canvas(root,width=320,height=70,bg="#081822",highlightthickness=0)
+    fold.pack()
+    caption = tk.Label(root,text="Waiting for a BioCore fold")
+    caption.pack()
+    animation = None
+
+    def receive():
+        global animation
+        latest = None
+        for _ in range(64):
+            try:
+                fields = tuple(map(int,listener.recv(128).split()))
+            except BlockingIOError:
+                break
+            except ValueError:
+                continue
+            if len(fields)==6 and fields[1] in (2,4) and all(0<=p<1024 for p in fields[2:]):
+                latest = fields
+        if latest:
+            animation = (time.monotonic(),latest)
+        if animation:
+            start,(block,bits,a,c,old,new) = animation
+            t = min(1,(time.monotonic()-start)/0.65)
+            width = 512//bits
+            def x(pos):
+                return 8+304*pos/1023
+            fold.delete("all")
+            for pos in range(0,1024,width):
+                fold.create_rectangle(x(pos),24,x(pos+width-1),48,outline="#235065")
+            fixed = x(new^1)
+            moving = x(old)+(x(new)-x(old))*t
+            fold.create_line(fixed,42,moving,30,fill="#318faf")
+            for px,y,color in [(fixed,42,"#00efff"),(moving,30,"#ffba64")]:
+                fold.create_oval(px-4,y-4,px+4,y+4,fill=color)
+            caption.config(text=f"Block {block} · pair {a}/{c} · slot {old} → {new}")
+            if t>=1:
+                animation = None
+        root.after(33 if animation else 150,receive)
+    try:
+        listener = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
+        listener.setblocking(False)
+        listener.bind("\\0staxr-fold-"+str(os.getuid()))
+    except OSError:
+        caption.config(text="Fold event listener unavailable")
+    else:
+        receive()
 else:
     output=tk.Text(root,width=85,height=20,bg="#07131d",fg="#8deaff")
     output.pack()
