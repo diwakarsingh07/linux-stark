@@ -1,3 +1,11 @@
+# STAXR OS · Arch / Hyprland migration
+
+Build the x86_64 live image on Arch Linux with `sudo pacman -Syu archiso base-devel git` and `sudo bash build.sh`. The ISO is written to `out/`. Boot it and choose a password for `dsr`. A nonpersistent live boot loses changes on restart.
+
+The Arch profile overlays the shared STAXR applications, splash, greeter and C telemetry from `config/includes.chroot` and `src/` onto archiso releng. Hyprland starts the Working Lab and Waybar. Super+Return opens Foot, Super+E opens Thunar, Super+G opens Marble, and Super+U opens Updates. Arch system updates use pacman. Existing Debian installations require a fresh boot image to switch distributions. The earlier Debian documentation follows for legacy builds.
+
+---
+
 # Staxr OS
 
 Staxr OS is a Debian 13 amd64 and arm64 live desktop with Xfce and an optional Sway session. Its native Working Lab puts a network view, calendar or interactive globe in the centre and keeps CPU, memory, disk and network readings visible alongside it. The desktop targets laptops with integrated graphics, including 11th-generation Intel Core i3 systems.

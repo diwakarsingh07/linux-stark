@@ -1,0 +1,5 @@
+* {font-family: "DejaVu Sans Mono";font-size:12px;}
+window#waybar {background:rgba(5,15,23,0.93);color:#bdebf0;border-bottom:1px solid #258598;}
+window#waybar.staxr-dock {border:1px solid #32cada;border-radius:2px 15px 2px 15px;}
+label,button {padding:3px 8px;}
+button.active,label:hover {color:#48efff;background:#163947;}

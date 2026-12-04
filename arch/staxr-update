@@ -1,0 +1,14 @@
+#!/bin/bash
+set -eu
+case "$1" in
+check)
+    if checkupdates; then exit 0; else status=$?; fi
+    if [ "$status" = 2 ]; then echo 'Arch packages are current'; else exit "$status"; fi ;;
+download)
+    checkupdates --download || { status=$?; [ "$status" = 2 ] || exit "$status"; }
+    echo 'Package check complete.' ;;
+install)
+    # Stage and authorize a full upgrade. Never sync the live package DB alone.
+    exec pacman --noconfirm -Syu ;;
+*) echo 'Usage: staxr-update check|download|install' >&2; exit 2 ;;
+esac

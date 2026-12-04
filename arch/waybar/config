@@ -1,0 +1,6 @@
+[
+ {"name":"staxr-top","position":"top","modules-left":["hyprland/workspaces"],"modules-center":["clock"],"modules-right":["cpu","memory","network"],
+ "cpu":{"interval":3,"format":"CPU {usage}%"},"memory":{"interval":3,"format":"RAM {}%"},"network":{"format-ethernet":"{ifname}","format-wifi":"{essid}","format-disconnected":"Offline"}},
+ {"name":"staxr-dock","position":"bottom","width":490,"height":38,"margin-bottom":8,"modules-center":["custom/start","custom/files","custom/browser","custom/lab","custom/settings","custom/power"],
+ "custom/start":{"format":"Start","on-click":"fuzzel"},"custom/files":{"format":"Files","on-click":"thunar"},"custom/browser":{"format":"Browser","on-click":"staxr-browser direct"},"custom/lab":{"format":"Lab","on-click":"staxr-hud"},"custom/settings":{"format":"Settings","on-click":"staxr-control"},"custom/power":{"format":"Power","on-click":"staxr-control power"}}
+]
