@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+if [ "${1:-}" = power ]; then
+    choice=$(printf '%s\n' Suspend Restart 'Power off' | fuzzel --dmenu --prompt 'Power > ') || exit 0
+    confirm=$(printf '%s\n' Cancel Confirm | fuzzel --dmenu --prompt "$choice? ") || exit 0
+    [ "$confirm" = Confirm ] || exit 0
+    case "$choice" in Suspend) exec systemctl suspend;; Restart) exec systemctl reboot;; 'Power off') exec systemctl poweroff;; esac
+else
+    choice=$(printf '%s\n' Displays Sound Network Updates | fuzzel --dmenu --prompt 'Settings > ') || exit 0
+    case "$choice" in Displays) exec nwg-displays;; Sound) exec pavucontrol;; Network) exec foot nmtui;; Updates) exec staxr-update-center;; esac
+fi

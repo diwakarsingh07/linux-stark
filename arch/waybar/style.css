@@ -1,0 +1,16 @@
+* {font-family: "DejaVu Sans Mono";font-size:12px;}
+window#waybar {background:rgba(5,15,23,0.93);color:#bdebf0;border-bottom:1px solid #258598;}
+window#waybar.staxr-dock {border:1px solid #32cada;border-radius:2px 15px 2px 15px;}
+label,button {padding:3px 8px;}
+button.active,label:hover {color:#48efff;background:#163947;}
+
+#workspaces button { padding: 0 10px; color: #8daebc; border-radius: 0; }
+#workspaces button.active { background: #10343e; color: #9cffff; border-bottom: 2px solid #00f0ff; }
+#window { color: #95b6c4; }
+#cpu, #memory, #network, #clock { margin: 3px 2px; padding: 2px 9px; background: #102029; border-radius: 2px 8px 2px 8px; }
+#clock { color: #fff0cf; }
+#custom-lab, #custom-earth { color: #74f5ff; }
+#custom-power { color: #ffb581; }
+
+#custom-minimize, #custom-maximize, #custom-restore, #custom-close { padding: 0 8px; color: #8febfa; }
+#custom-close:hover { color: #fff; background: #993d50; }

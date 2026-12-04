@@ -13,7 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 if os.environ.get("SWAYSOCK") and shutil.which("staxr-dock"):
     subprocess.Popen(["staxr-dock"], start_new_session=True)
-root=tk.Tk()
+root=tk.Tk(className="StaxrLab")
 root.title("Staxr Working Lab")
 root.geometry("1160x690")
 root.minsize(690,430)
@@ -51,17 +51,17 @@ heading.pack(side="left",padx=12,pady=6)
 clock=tk.Label(header,bg=panel,fg=ink,font=font)
 def toggle_fullscreen():
     try:
-        subprocess.Popen(["swaymsg","fullscreen","toggle"])
+        subprocess.Popen(["hyprctl","dispatch","fullscreen","1"] if os.getenv("HYPRLAND_INSTANCE_SIGNATURE") else ["swaymsg","fullscreen","toggle"])
     except OSError:
         root.attributes("-fullscreen",not root.attributes("-fullscreen"))
 
 def minimize():
     try:
-        subprocess.Popen(["swaymsg","move","scratchpad"])
+        subprocess.Popen(["hyprctl","dispatch","movetoworkspacesilent","special:minimized"] if os.getenv("HYPRLAND_INSTANCE_SIGNATURE") else ["swaymsg","move","scratchpad"])
     except OSError:
         root.iconify()
 
-if os.environ.get("SWAYSOCK"):
+if os.environ.get("SWAYSOCK") or os.getenv("HYPRLAND_INSTANCE_SIGNATURE"):
     button(header,"×",root.destroy,side="right")
     button(header,"□",toggle_fullscreen,side="right")
     button(header,"−",minimize,side="right")

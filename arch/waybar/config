@@ -1,0 +1,120 @@
+[
+  {
+    "name": "staxr-top",
+    "position": "top",
+    "modules-left": [
+      "hyprland/workspaces"
+    ],
+    "modules-center": [
+      "hyprland/window"
+    ],
+    "modules-right": [
+      "network",
+      "clock",
+      "custom/minimize",
+      "custom/restore",
+      "custom/maximize",
+      "custom/close"
+    ],
+    "cpu": {
+      "interval": 3,
+      "format": "CPU {usage}%"
+    },
+    "memory": {
+      "interval": 3,
+      "format": "RAM {}%"
+    },
+    "network": {
+      "format-ethernet": "{ifname}",
+      "format-wifi": "{essid}",
+      "format-disconnected": "Offline"
+    },
+    "hyprland/workspaces": {
+      "format": "{icon}",
+      "format-icons": {
+        "1": "Desktop",
+        "2": "Lab",
+        "3": "Earth",
+        "default": "{id}"
+      },
+      "persistent-workspaces": {
+        "*": [
+          1,
+          2,
+          3
+        ]
+      }
+    },
+    "clock": {
+      "format": "{:%H:%M}",
+      "tooltip-format": "{:%A, %d %B %Y}"
+    },
+    "hyprland/window": {
+      "max-length": 38
+    },
+    "custom/minimize": {
+      "format": "−",
+      "tooltip-format": "Minimize window",
+      "on-click": "hyprctl eval 'hl.dispatch(hl.dsp.window.move({workspace=\"special:minimized\",follow=false}))'"
+    },
+    "custom/restore": {
+      "format": "▤",
+      "tooltip-format": "Show or hide minimized windows",
+      "on-click": "hyprctl eval 'hl.dispatch(hl.dsp.workspace.toggle_special(\"minimized\"))'"
+    },
+    "custom/maximize": {
+      "format": "□",
+      "tooltip-format": "Maximize or restore window",
+      "on-click": "hyprctl eval 'hl.dispatch(hl.dsp.window.fullscreen({mode=\"maximized\",action=\"toggle\"}))'"
+    },
+    "custom/close": {
+      "format": "×",
+      "tooltip-format": "Close focused window",
+      "on-click": "hyprctl eval 'hl.dispatch(hl.dsp.window.close())'"
+    }
+  },
+  {
+    "name": "staxr-dock",
+    "position": "bottom",
+    "width": 550,
+    "height": 38,
+    "margin-bottom": 8,
+    "modules-center": [
+      "custom/start",
+      "custom/files",
+      "custom/browser",
+      "custom/lab",
+      "custom/earth",
+      "custom/settings",
+      "custom/power"
+    ],
+    "custom/start": {
+      "format": "Start",
+      "on-click": "fuzzel"
+    },
+    "custom/files": {
+      "format": "Files",
+      "on-click": "thunar"
+    },
+    "custom/browser": {
+      "format": "Browser",
+      "on-click": "staxr-browser direct"
+    },
+    "custom/lab": {
+      "format": "Lab",
+      "on-click": "sh -c 'if hyprctl clients -j | python3 -c \"import json,sys; sys.exit(not any(w.get(\\\"class\\\")==\\\"StaxrLab\\\" for w in json.load(sys.stdin)))\"; then hyprctl eval \"hl.dispatch(hl.dsp.focus({workspace=[=[2]=]}))\"; else staxr-hud; fi'"
+    },
+    "custom/settings": {
+      "format": "Settings",
+      "on-click": "staxr-control"
+    },
+    "custom/power": {
+      "format": "Power",
+      "on-click": "staxr-control power"
+    },
+    "custom/earth": {
+      "format": "Earth",
+      "on-click": "staxr-earth"
+    }
+  }
+]
