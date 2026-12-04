@@ -27,7 +27,7 @@ install -Dm644 arch/waybar/config "$root/etc/skel/.config/waybar/config"
 install -Dm644 arch/waybar/style.css "$root/etc/skel/.config/waybar/style.css"
 dest=$root/usr/local/bin
 install -Dm644 arch/coastlines.json "$root/usr/share/staxr/coastlines.json"
-for script in staxr-lab-tools staxr-profile staxr-recover staxr-control staxr-update staxr-reactor; do install -m755 "arch/$script" "$dest/"; done
+for script in staxr-quick staxr-lab-tools staxr-profile staxr-recover staxr-control staxr-update staxr-reactor; do install -m755 "arch/$script" "$dest/"; done
 install -d "$root/etc/plymouth" "$root/usr/share/plymouth/themes"
 cp -a "$base/usr/share/plymouth/themes/staxr" "$root/usr/share/plymouth/themes/"
 printf '[Daemon]\nTheme=staxr\n' > "$root/etc/plymouth/plymouthd.conf"
@@ -46,7 +46,7 @@ sed -i '/^set -eu$/a\if ! id dsr >/dev/null 2>\&1; then useradd -m -s /bin/bash 
 sed -i 's/After=live-config.service /After=/' "$units/staxr-account-setup.service"
 ln -sfn /usr/lib/systemd/system/lightdm.service "$units/display-manager.service"
 ln -sfn /usr/lib/systemd/system/graphical.target "$units/default.target"
-for service in NetworkManager nftables tor; do ln -sfn "/usr/lib/systemd/system/$service.service" "$units/multi-user.target.wants/$service.service"; done
+for service in NetworkManager nftables tor bluetooth; do ln -sfn "/usr/lib/systemd/system/$service.service" "$units/multi-user.target.wants/$service.service"; done
 gcc -O2 src/stats.c -o "$dest/staxr-stats"
 gcc -O2 src/disk.c -o "$dest/staxr-disk"
 core=$root/usr/local/lib/staxr_core

@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+[ "$#" -gt 0 ] || exec staxr-quick
 if [ "${1:-}" = power ]; then
     choice=$(printf '%s\n' Suspend Restart 'Power off' | fuzzel --dmenu --prompt 'Power > ') || exit 0
     confirm=$(printf '%s\n' Cancel Confirm | fuzzel --dmenu --prompt "$choice? ") || exit 0

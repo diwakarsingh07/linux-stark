@@ -1,0 +1,142 @@
+#!/usr/bin/python3
+import math
+import os
+import subprocess
+import tkinter as tk
+
+BG = "#091823"
+SINK = "@DEFAULT_AUDIO_SINK@"
+BACKLIGHT = ["brightnessctl", "--class=backlight"]
+
+
+def run(*args):
+    return subprocess.check_output(args, text=True, timeout=4, stderr=subprocess.STDOUT,
+                                   env={**os.environ, "LC_ALL": "C"}).strip()
+
+
+def volume():
+    return round(float(run("wpctl", "get-volume", SINK).split()[1]) * 100)
+
+
+def brightness():
+    return round(100 * int(run(*BACKLIGHT, "get")) / int(run(*BACKLIGHT, "max")))
+
+
+def level(x, y):
+    angle = (math.degrees(math.atan2(y-88, x-88)) - 135) % 360
+    if angle > 270:
+        return 100 if angle < 315 else 0
+    return round(angle / 2.7)
+
+
+class Dial(tk.Canvas):
+    def __init__(self, parent, name, read, write):
+        super().__init__(parent, width=176, height=170, bg=BG, highlightthickness=0)
+        self.name, self.read, self.write = name, read, write
+        self.dragging = False
+        self.value = None
+        self.bind("<Button-1>", self.drag)
+        self.bind("<B1-Motion>", self.drag)
+        self.bind("<ButtonRelease-1>", self.commit)
+
+    def refresh(self):
+        if self.dragging:
+            return
+        try:
+            self.value = max(0,min(100,self.read()))
+        except (ValueError, IndexError, OSError, subprocess.SubprocessError, ZeroDivisionError):
+            self.value = None
+        self.draw()
+
+    def draw(self):
+        self.delete("all")
+        v = self.value or 0
+        color = "#4ee4a0" if v < 34 else "#ffd45a" if v < 67 else "#ff6969"
+        for i in range(31):
+            a = math.radians(135+9*i)
+            self.create_line(88+59*math.cos(a),88+59*math.sin(a),
+                             88+71*math.cos(a),88+71*math.sin(a),
+                             fill=color if self.value is not None and i<=v*.3 else "#274250", width=3)
+        if self.value is not None:
+            a = math.radians(135+2.7*v)
+            self.create_oval(83+52*math.cos(a),83+52*math.sin(a),
+                             93+52*math.cos(a),93+52*math.sin(a),fill=color,outline="")
+        self.create_text(88,85,text="—" if self.value is None else f"{v}%",fill="white",font=("monospace",19))
+        self.create_text(88,145,text=self.name,fill="#88edff")
+
+    def drag(self,event):
+        if self.value is not None:
+            self.dragging = True
+            self.value = level(event.x,event.y)
+            self.draw()
+
+    def commit(self,event):
+        if self.dragging:
+            self.dragging = False
+            action(lambda: self.write(self.value))
+            self.refresh()
+
+
+def action(fn):
+    try:
+        fn()
+        status.set("")
+    except (OSError, subprocess.SubprocessError) as exc:
+        status.set((getattr(exc,"output",None) or str(exc)).strip()[-150:])
+
+
+def radio(parent, name, read, write):
+    def refresh():
+        try:
+            enabled = read()
+            button.config(text=name+(" · On" if enabled else " · Off"), state="normal",
+                          command=lambda: toggle(not enabled))
+        except (OSError, ValueError, subprocess.SubprocessError):
+            button.config(text=name+" · Unavailable",state="disabled")
+    def toggle(value):
+        action(lambda: write(value))
+        refresh()
+    button = tk.Button(parent,bg="#133545",fg="white")
+    button.pack(side="left",expand=True,fill="x",padx=3)
+    return refresh
+
+
+def wifi():
+    if "wifi" not in run("nmcli","-t","-f","TYPE","device").splitlines():
+        raise ValueError("No adapter")
+    return run("nmcli","radio","wifi")=="enabled"
+
+
+def bluetooth():
+    text = run("bluetoothctl","show")
+    for line in text.splitlines():
+        if line.strip().startswith("Powered:"):
+            return line.split()[-1]=="yes"
+    raise ValueError("No controller")
+
+
+if __name__ == "__main__":
+    root=tk.Tk()
+    root.title("STAXR · Quick Settings")
+    root.configure(bg=BG)
+    status=tk.StringVar()
+    row=tk.Frame(root,bg=BG)
+    row.pack(fill="x",padx=8,pady=8)
+    readers=[radio(row,"Wi-Fi",wifi,lambda on: run("nmcli","radio","wifi","on" if on else "off")),
+             radio(row,"Bluetooth",bluetooth,lambda on: run("bluetoothctl","power","on" if on else "off"))]
+    gauges=tk.Frame(root,bg=BG)
+    gauges.pack()
+    for name,read,write in [
+        ("Brightness",brightness,lambda v: run(*BACKLIGHT,"set",str(max(1,v))+"%")),
+        ("Volume",volume,lambda v: run("wpctl","set-volume",SINK,str(v)+"%"))]:
+        dial=Dial(gauges,name,read,write)
+        dial.pack(side="left")
+        readers.append(dial.refresh)
+    tk.Label(root,textvariable=status,bg=BG,fg="#ffb074",wraplength=340).pack()
+    tk.Button(root,text="All settings",command=lambda: subprocess.Popen(["staxr-control","all"])).pack(pady=6)
+    def refresh():
+        for read in readers:
+            read()
+        root.after(4000,refresh)
+    refresh()
+    root.mainloop()
