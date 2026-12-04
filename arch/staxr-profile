@@ -1,0 +1,15 @@
+#!/bin/bash
+set -eu
+shopt -s nullglob
+while true; do
+    target=balanced
+    for battery in /sys/class/power_supply/*/status; do
+        if [[ $(cat "$battery") == Discharging ]]; then target=power-saver; fi
+    done
+    for zone in /sys/class/thermal/thermal_zone*/temp; do
+        temp=$(cat "$zone" 2>/dev/null || true)
+        if [[ $temp =~ ^[0-9]+$ ]] && ((temp >= 85000)); then target=power-saver; fi
+    done
+    if [[ $(powerprofilesctl get 2>/dev/null) != "$target" ]]; then powerprofilesctl set "$target" || true; fi
+    sleep 30
+done

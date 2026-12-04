@@ -11,7 +11,7 @@ hl.on("hyprland.start", function()
     "dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP",
     "systemctl --user start hyprpolkitagent.service", "waybar",
     "swaybg -i /usr/share/backgrounds/staxr/bmw.jpg -m fit",
-    "staxr-reactor", "staxr-hud"
+    "staxr-reactor", "staxr-lab-tools session"
   }) do hl.exec_cmd(command) end
 end)
 for key,command in pairs({Return="foot", D="fuzzel", E="thunar", B="staxr-browser direct",

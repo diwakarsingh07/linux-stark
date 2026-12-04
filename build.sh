@@ -27,7 +27,7 @@ install -Dm644 arch/waybar/config "$root/etc/skel/.config/waybar/config"
 install -Dm644 arch/waybar/style.css "$root/etc/skel/.config/waybar/style.css"
 dest=$root/usr/local/bin
 install -Dm644 arch/coastlines.json "$root/usr/share/staxr/coastlines.json"
-for script in staxr-control staxr-update staxr-reactor; do install -m755 "arch/$script" "$dest/"; done
+for script in staxr-lab-tools staxr-profile staxr-recover staxr-control staxr-update staxr-reactor; do install -m755 "arch/$script" "$dest/"; done
 install -d "$root/etc/plymouth" "$root/usr/share/plymouth/themes"
 cp -a "$base/usr/share/plymouth/themes/staxr" "$root/usr/share/plymouth/themes/"
 printf '[Daemon]\nTheme=staxr\n' > "$root/etc/plymouth/plymouthd.conf"
@@ -59,4 +59,10 @@ cp src/staxr_core/{staxr_memory_bridge,stark_biocore}.py "$core/"
 for path in "$dest"/staxr-* "$root"/usr/local/libexec/staxr-*; do
     printf 'file_permissions["%s"]="0:0:755"\n' "${path#"$root"}" >> "$profile/profiledef.sh"
 done
+make -C src/staxr_core CFLAGS="-O3 -march=x86-64 -Wall -Wextra -std=c11" bench_memory bench_biocore
+install -m755 src/staxr_core/bench_{memory,biocore} "$core/"
+mkdir -p "$root/etc/systemd"
+printf '[zram0]\nzram-size = min(ram / 2, 4096)\nswap-priority = 100\n' > "$root/etc/systemd/zram-generator.conf"
+printf '[Unit]\nDescription=STAXR automatic power profile\nAfter=power-profiles-daemon.service\n[Service]\nExecStart=/usr/local/bin/staxr-profile\nRestart=on-failure\n' > "$units/staxr-profile.service"
+ln -s ../staxr-profile.service "$units/multi-user.target.wants/staxr-profile.service"
 mkarchiso -w "$work/build" -o "$PWD/out" "$profile"

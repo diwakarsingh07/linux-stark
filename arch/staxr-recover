@@ -1,0 +1,10 @@
+#!/bin/bash
+set -eu
+base=${XDG_CONFIG_HOME:-$HOME/.config}
+backup=$(mktemp -d "$HOME/staxr-config-backup.XXXXXX")
+mkdir -p "$base"
+for app in hypr waybar; do
+    if [[ -e "$base/$app" || -L "$base/$app" ]]; then mv "$base/$app" "$backup/$app"; fi
+    cp -a "/etc/skel/.config/$app" "$base/$app"
+done
+echo "Desktop defaults restored. Backup: $backup. Sign in again."

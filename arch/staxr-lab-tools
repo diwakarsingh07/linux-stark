@@ -1,0 +1,103 @@
+#!/usr/bin/python3
+import concurrent.futures
+import json
+import os
+from pathlib import Path
+import struct
+import subprocess
+import sys
+import time
+import tkinter as tk
+
+state = Path.home()/".local/state/staxr"
+state.mkdir(parents=True, exist_ok=True)
+apps = {"foot":"foot", "firefox":"staxr-browser direct", "Thunar":"thunar",
+        "thunar":"thunar", "StaxrLab":"staxr-hud", "org.kde.marble":"staxr-earth"}
+session = state/"session.json"
+
+def clients():
+    return json.loads(subprocess.check_output(["hyprctl","clients","-j"]))
+
+def layout():
+    return sorted({(w["class"], w["workspace"]["id"]) for w in clients()
+                   if w["class"] in apps and w["workspace"]["id"] > 0})
+
+if sys.argv[1] == "session":
+    if session.exists():
+        existing = set(layout())
+        for app, desk in json.loads(session.read_text()):
+            if app in apps and isinstance(desk,int) and desk > 0 and (app,desk) not in existing:
+                subprocess.run(["hyprctl","dispatch","exec",f"[workspace {desk} silent] {apps[app]}"])
+    else:
+        subprocess.Popen(["staxr-hud"])
+    previous = None
+    while True:
+        time.sleep(10)
+        current = layout()
+        if current != previous:
+            tmp = session.with_suffix(".tmp")
+            tmp.write_text(json.dumps(current))
+            tmp.replace(session)
+            previous = current
+
+root = tk.Tk()
+root.title("STAXR · "+sys.argv[1])
+if sys.argv[1] == "Morton":
+    canvas = tk.Canvas(root,width=320,height=320,bg="#07131d")
+    canvas.pack()
+    status = tk.Label(root)
+    status.pack()
+    def render():
+        canvas.delete("all")
+        try:
+            with open("/dev/shm/staxr_agi_grid","rb") as stream:
+                header = stream.read(64)
+                magic, side, bits = struct.unpack_from("<8sII",header)
+                if magic != b"STGRID1\0" or bits not in (2,4) or not side:
+                    raise ValueError("Unsupported grid")
+                n = min(side,16)
+                data = stream.read((n*n*bits+7)//8)
+                for i in range(n*n):
+                    x=sum(((i>>(2*j))&1)<<j for j in range(4))
+                    y=sum(((i>>(2*j+1))&1)<<j for j in range(4))
+                    val=(data[i*bits//8]>>(i*bits%8))&((1<<bits)-1)
+                    shade=40+200*val//((1<<bits)-1)
+                    cell=320/n
+                    canvas.create_rectangle(x*cell,y*cell,(x+1)*cell,(y+1)*cell,
+                                            fill=f"#08{shade:02x}{shade:02x}",outline="#123142")
+            status.config(text=f"Live grid · {side} × {side} · {bits} bit")
+        except (OSError,ValueError,IndexError,struct.error) as exc:
+            status.config(text="Waiting for readable Morton grid")
+        root.after(1000,render)
+    render()
+else:
+    output=tk.Text(root,width=85,height=20,bg="#07131d",fg="#8deaff")
+    output.pack()
+    history=state/"benchmarks.log"
+    if history.exists(): output.insert("end",history.read_text()[-12000:])
+    pool=concurrent.futures.ThreadPoolExecutor(1)
+    def measure():
+        lines=[time.strftime("%Y-%m-%d %H:%M:%S")]
+        for cmd in [["staxr-telemetry","--bench"],["/usr/local/lib/staxr_core/bench_memory"],
+                    ["/usr/local/lib/staxr_core/bench_biocore"]]:
+            p=subprocess.run(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=120)
+            lines.append(p.stdout)
+        return "\n".join(lines)+"\n"
+    def start():
+        button.config(state="disabled")
+        future=pool.submit(measure)
+        def finish():
+            if not future.done():
+                root.after(200,finish)
+                return
+            try:
+                result=future.result()
+                with history.open("a") as f: f.write(result)
+            except Exception as exc: result=str(exc)
+            output.insert("end",result)
+            output.see("end")
+            button.config(state="normal")
+        finish()
+    button=tk.Button(root,text="Run benchmarks",command=start)
+    button.pack()
+root.mainloop()

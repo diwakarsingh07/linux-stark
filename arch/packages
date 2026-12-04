@@ -43,3 +43,5 @@ python-pyopencl
 openmpi
 python-mpi4py
 ucx
+zram-generator
+power-profiles-daemon
