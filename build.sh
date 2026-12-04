@@ -25,7 +25,8 @@ install -Dm644 arch/hypr/hyprland.lua "$root/etc/skel/.config/hypr/hyprland.lua"
 install -Dm644 arch/waybar/config "$root/etc/skel/.config/waybar/config"
 install -Dm644 arch/waybar/style.css "$root/etc/skel/.config/waybar/style.css"
 dest=$root/usr/local/bin
-for script in staxr-control staxr-update; do install -m755 "arch/$script" "$dest/"; done
+install -Dm644 arch/coastlines.json "$root/usr/share/staxr/coastlines.json"
+for script in staxr-control staxr-update staxr-reactor; do install -m755 "arch/$script" "$dest/"; done
 install -d "$root/etc/plymouth" "$root/usr/share/plymouth/themes"
 cp -a "$base/usr/share/plymouth/themes/staxr" "$root/usr/share/plymouth/themes/"
 printf '[Daemon]\nTheme=staxr\n' > "$root/etc/plymouth/plymouthd.conf"

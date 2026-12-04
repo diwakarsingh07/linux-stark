@@ -9,8 +9,6 @@
       "hyprland/window"
     ],
     "modules-right": [
-      "cpu",
-      "memory",
       "network",
       "clock"
     ],

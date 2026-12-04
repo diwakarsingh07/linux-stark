@@ -1,0 +1,213 @@
+#!/usr/bin/python3
+"""Two live desktop gauges using Linux counters, redrawn every two seconds."""
+import math
+import json
+import os
+import socket
+import threading
+import time
+import shutil
+from pathlib import Path
+import subprocess
+import gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gdk, GLib, Gtk
+
+def counters():
+    fields = list(map(int, Path("/proc/stat").read_text().splitlines()[0].split()[1:9]))
+    return sum(fields), fields[3] + fields[4]
+
+def memory_percent():
+    values = {}
+    for line in Path("/proc/meminfo").read_text().splitlines():
+        key, value = line.split(":", 1)
+        if key in ("MemTotal", "MemAvailable"):
+            values[key] = int(value.split()[0])
+    return 100 * (1 - values["MemAvailable"]/values["MemTotal"])
+
+
+def gpu_sample():
+    # Prefer device-wide busy time. Intel exposes per-client engine counters
+    # through DRM fdinfo on systems without a device-wide percentage.
+    for node in sorted(Path("/sys/class/drm").glob("card[0-9]*/device/gpu_busy_percent")):
+        try:
+            return int(node.read_text()), {}
+        except (OSError, ValueError):
+            pass
+    clients = {}
+    for proc in Path("/proc").iterdir():
+        if not proc.name.isdecimal():
+            continue
+        try:
+            if proc.stat().st_uid != os.getuid():
+                continue
+            for fd in (proc/"fd").iterdir():
+                if not os.readlink(fd).startswith("/dev/dri/"):
+                    continue
+                info = dict(line.split(":", 1) for line in
+                            (proc/"fdinfo"/fd.name).read_text().splitlines() if ":" in line)
+                ident = info.get("drm-client-id")
+                if ident:
+                    for engine in ("drm-engine-render", "drm-engine-rcs", "drm-engine-gfx"):
+                        if engine in info:
+                            clients[(info.get("drm-pdev"), ident)] = int(info[engine].split()[0])
+                            break
+        except (OSError, ValueError):
+            continue
+    return None, clients
+
+
+class Reactor(Gtk.Window):
+    def __init__(self):
+        super().__init__(title="STAXR Reactor")
+        gi.require_version("GtkLayerShell", "0.1")
+        from gi.repository import GtkLayerShell as Layer
+        style = Gtk.CssProvider()
+        style.load_from_data(b"window { background: #050c12; } button { background: #102530; color: #81f5ff; border: 1px solid #287789; border-radius: 2px 9px; } button:checked { background: #164d60; }")
+        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), style, 600)
+        Layer.init_for_window(self)
+        Layer.set_layer(self, Layer.Layer.TOP)
+        Layer.set_anchor(self, Layer.Edge.RIGHT, True)
+        Layer.auto_exclusive_zone_enable(self)
+        self.previous = counters()
+        self.cpu = self.gpu = None
+        self.clients = {}
+        self.last = time.monotonic_ns()
+        self.scope = "GPU"
+        self.ram = memory_percent()
+        self.disk = 0
+        self.fix = None
+        self.watch = None
+        self.land = json.loads(Path("/usr/share/staxr/coastlines.json").read_text())
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self.add(box)
+        self.canvas = Gtk.DrawingArea()
+        self.canvas.set_size_request(202, 365)
+        self.canvas.connect("draw", self.draw)
+        box.add(self.canvas)
+        gps = Gtk.ToggleButton(label="Local GPS")
+        gps.connect("toggled", self.toggle_location)
+        box.add(gps)
+        earth = Gtk.Button(label="Explore Earth ↗")
+        earth.connect("clicked", lambda *_: subprocess.Popen(["staxr-earth"]))
+        box.add(earth)
+        GLib.timeout_add_seconds(2, self.sample)
+
+    def toggle_location(self, button):
+        if self.watch:
+            self.watch.set()
+        self.watch = threading.Event() if button.get_active() else None
+        self.fix = None
+        if self.watch:
+            threading.Thread(target=self.listen, args=(self.watch,), daemon=True).start()
+        self.canvas.queue_draw()
+
+    def listen(self, stop):
+        while not stop.is_set():
+            try:
+                with socket.create_connection(("127.0.0.1", 2947), timeout=3) as sock:
+                    sock.sendall(b'?WATCH={"enable":true,"json":true};\n')
+                    with sock.makefile("rb") as stream:
+                        for line in stream:
+                            if stop.is_set():
+                                return
+                            data = json.loads(line)
+                            if data.get("class") == "TPV":
+                                lat, lon = data.get("lat"), data.get("lon")
+                                fix = None
+                                if data.get("mode", 0)>=2 and isinstance(lat,(int,float)) and isinstance(lon,(int,float)) and abs(lat)<=90 and abs(lon)<=180:
+                                    fix = (lat, lon, time.monotonic())
+                                GLib.idle_add(self.set_fix, stop, fix)
+            except (OSError, ValueError):
+                pass
+            stop.wait(2)
+
+    def set_fix(self, stop, fix):
+        if self.watch is stop:
+            self.fix = fix
+            self.canvas.queue_draw()
+        return False
+
+    def sample(self):
+        total,idle = counters()
+        dt = total-self.previous[0]
+        self.cpu = 100*(1-(idle-self.previous[1])/dt) if dt>0 else None
+        self.previous = total,idle
+        gpu, clients = gpu_sample()
+        now = time.monotonic_ns()
+        shared = clients.keys() & self.clients.keys()
+        self.scope = "GPU" if gpu is not None else "GPU · USER"
+        if gpu is None and shared:
+            gpu = 100*sum(max(0, clients[k]-self.clients[k]) for k in shared)/(now-self.last)
+        self.gpu = gpu
+        self.clients, self.last = clients, now
+        self.ram = memory_percent()
+        disk = shutil.disk_usage("/")
+        self.disk = disk.used*100/disk.total
+        self.canvas.queue_draw()
+        return True
+
+    def draw(self, widget, cr):
+        cyan=(.02,.92,1)
+        blue=(.13,.55,.98)
+        muted=(.14,.29,.36)
+        def label(x,y,text,size,color=cyan):
+            cr.set_source_rgb(*color)
+            cr.select_font_face("monospace")
+            cr.set_font_size(size)
+            cr.move_to(x-cr.text_extents(text)[2]/2,y)
+            cr.show_text(text)
+        cr.set_source_rgba(.018,.045,.068,.96)
+        cr.paint()
+        for x, name, val, ink in [(52,"CPU",self.cpu,cyan),(150,self.scope,self.gpu,blue)]:
+            frac = min(1,max(0,(val or 0)/100))
+            for i in range(48):
+                a = -math.pi/2 + i*math.tau/48
+                cr.set_source_rgb(*(ink if i<round(frac*48) else muted))
+                cr.set_line_width(4)
+                cr.arc(x,54,40,a,a+math.tau/60)
+                cr.stroke()
+            label(x,52,"—" if val is None else f"{frac:.0%}",17)
+            label(x,68,name,9,ink)
+        for x,name,val in [(55,"RAM",self.ram),(147,"DISK",self.disk)]:
+            for i in range(10):
+                cr.set_source_rgb(*(blue if i<round(val/10) else muted))
+                cr.rectangle(x-20,143-i*4,40,2.5)
+                cr.fill()
+            label(x,163,f"{name} {val:.0f}%",10)
+        live = self.fix and time.monotonic()-self.fix[2]<15
+        lat,lon = self.fix[:2] if live else (20,65)
+        phi = math.radians(lat)
+        def project(lng,latitude):
+            p,d=math.radians(latitude),math.radians(lng-lon)
+            co=math.cos(p)
+            return (101+75*co*math.sin(d),
+                    255-75*(math.cos(phi)*math.sin(p)-math.sin(phi)*co*math.cos(d)),
+                    math.sin(phi)*math.sin(p)+math.cos(phi)*co*math.cos(d))
+        cr.set_source_rgb(.025,.10,.15)
+        cr.arc(101,255,75,0,math.tau)
+        cr.fill_preserve()
+        cr.set_source_rgb(*blue)
+        cr.set_line_width(1)
+        cr.stroke()
+        cr.set_source_rgb(*cyan)
+        for ring in self.land:
+            visible=False
+            for lng,latitude in ring:
+                x,y,z=project(lng,latitude)
+                if z>=0:
+                    (cr.line_to if visible else cr.move_to)(x,y)
+                visible=z>=0
+            cr.stroke()
+        if live:
+            cr.set_source_rgb(1,.72,.26)
+            cr.arc(101,255,4,0,math.tau)
+            cr.fill()
+        label(101,353,"GPS FIX" if live else ("AWAITING GPS" if self.watch else "LOCATION OFF"),10)
+        return False
+
+if __name__ == "__main__":
+    window = Reactor()
+    window.connect("destroy", Gtk.main_quit)
+    window.show_all()
+    Gtk.main()
