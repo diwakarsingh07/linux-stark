@@ -1,6 +1,6 @@
 hl.monitor({output="", mode="preferred", position="auto", scale="auto"})
 hl.config({
-  general={gaps_in=4, gaps_out=8, border_size=3, resize_on_border=true,
+  general={gaps_in=4, gaps_out=8, border_size=7, resize_on_border=true,
     col={active_border={colors={"rgba(41e9ffff)","rgba(139cddff)","rgba(123552ff)","rgba(155884ff)","rgba(55ecffff)","rgba(0f639bff)"},angle=45},inactive_border="rgba(235477dd)"}},
   decoration={rounding=11, rounding_power=1.0, active_opacity=0.98, inactive_opacity=0.94,
     blur={enabled=false}, shadow={enabled=false}},

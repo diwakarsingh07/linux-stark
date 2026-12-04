@@ -21,6 +21,7 @@ for path in usr/local/bin usr/local/libexec usr/share/staxr usr/share/background
 done
 install -Dm644 "$base/etc/nftables.conf" "$root/etc/nftables.conf"
 install -Dm644 "$base/usr/lib/firefox-esr/distribution/policies.json" "$root/usr/lib/firefox/distribution/policies.json"
+install -Dm644 arch/hypr/border.frag "$root/usr/share/hypr/shaders/border.frag"
 install -Dm644 arch/hypr/hyprland.lua "$root/etc/skel/.config/hypr/hyprland.lua"
 install -Dm644 arch/waybar/config "$root/etc/skel/.config/waybar/config"
 install -Dm644 arch/waybar/style.css "$root/etc/skel/.config/waybar/style.css"
