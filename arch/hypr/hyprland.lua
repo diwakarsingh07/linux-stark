@@ -22,3 +22,11 @@ hl.bind("SUPER + SHIFT + Q",hl.dsp.window.close())
 hl.bind("SUPER + V",hl.dsp.window.float({action="toggle"}))
 hl.bind("SUPER + M",hl.dsp.window.move({workspace="special:minimized"}))
 hl.bind("SUPER + SHIFT + M",hl.dsp.workspace.toggle_special("minimized"))
+
+-- Keep the instrument panel, general work and cartography on independent desks.
+hl.window_rule({ match={class="StaxrLab"}, workspace="2" })
+hl.window_rule({ match={class="(org.kde.marble|marble)"}, workspace="3" })
+hl.window_rule({ match={class="(firefox|foot|thunar|Thunar)"}, workspace="1" })
+for i=1,3 do
+  hl.bind("SUPER + "..i, hl.dsp.focus({workspace=tostring(i)}))
+end

@@ -13,7 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 if os.environ.get("SWAYSOCK") and shutil.which("staxr-dock"):
     subprocess.Popen(["staxr-dock"], start_new_session=True)
-root=tk.Tk()
+root=tk.Tk(className="StaxrLab")
 root.title("Staxr Working Lab")
 root.geometry("1160x690")
 root.minsize(690,430)
