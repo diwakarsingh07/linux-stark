@@ -15,21 +15,39 @@ jobs:
       - uses: actions/checkout@v4
       - name: Load the Hyprland profile in Arch
         run: |
-          docker run --rm -v "$PWD:/src" -w /src archlinux:latest bash -ec '
-            pacman -Sy --noconfirm --needed python lua gcc pkgconf waybar hyprland
-            for script in archiso/airootfs/usr/local/bin/* archiso/airootfs/usr/local/bin/staxr-jarvis-hud; do
-                case "$script" in
-                    *.py|*/staxr-hud|*/staxr-orbit|*/staxr-files|*/staxr-compute|*/staxr-reactor|*/staxr-jarvis-hud|*/staxr-dock|*/staxr-assistant)
-                        python -m py_compile "$script" ;;
-                    *)
-                        bash -n "$script" ;;
-                esac
-            done
-            for script in build.sh archiso/profiledef.sh archiso/airootfs/usr/local/libexec/staxr-account-setup; do
-                bash -n "$script"
-            done
-            luac -p archiso/airootfs/etc/skel/.config/hypr/hyprland.lua
-            python -c 'import json,re; json.loads(re.sub(r"^\s*//.*$","",open("archiso/airootfs/etc/skel/.config/waybar/config.jsonc").read(),flags=re.M))'
-            python -c 'import tomllib; tomllib.load(open("archiso/airootfs/etc/greetd/config.toml","rb"))'
-            for name in stats disk; do gcc -Wall -Wextra -Werror -O2 src/$name.c -o /tmp/$name; done
-          '
+          set -o pipefail
+          docker run --rm -v "$PWD:/src" -w /src archlinux:latest bash -s <<'ARCH'
+          set -u
+          failed=0
+          try() {
+              local out
+              if out=$("$@" 2>&1); then
+                  echo "ok: $*"
+              else
+                  echo "failed: $*"
+                  echo "::error::$(printf '%s' "$*" | cut -c1-200) :: $(printf '%s' "$out" | tail -c 800 | tr '\n' ' ')"
+                  failed=1
+              fi
+          }
+          if ! out=$(pacman -Sy --noconfirm --needed python lua gcc pkgconf waybar hyprland 2>&1); then
+              echo "$out" | tail -n 15
+              echo "::error::pacman :: $(printf '%s' "$out" | tail -c 800 | tr '\n' ' ')"
+              exit 1
+          fi
+          for script in archiso/airootfs/usr/local/bin/* archiso/airootfs/usr/local/bin/staxr-jarvis-hud; do
+              case "$script" in
+                  *.py|*/staxr-hud|*/staxr-orbit|*/staxr-files|*/staxr-compute|*/staxr-reactor|*/staxr-jarvis-hud|*/staxr-dock|*/staxr-assistant)
+                      try python -m py_compile "$script" ;;
+                  *)
+                      try bash -n "$script" ;;
+              esac
+          done
+          for script in build.sh archiso/profiledef.sh archiso/airootfs/usr/local/libexec/staxr-account-setup; do
+              try bash -n "$script"
+          done
+          try luac -p archiso/airootfs/etc/skel/.config/hypr/hyprland.lua
+          try python -c 'import json,re; json.loads(re.sub(r"^\s*//.*$","",open("archiso/airootfs/etc/skel/.config/waybar/config.jsonc").read(),flags=re.M))'
+          try python -c 'import tomllib; tomllib.load(open("archiso/airootfs/etc/greetd/config.toml","rb"))'
+          for name in stats disk; do try gcc -Wall -Wextra -Werror -O2 src/$name.c -o /tmp/$name; done
+          exit $failed
+          ARCH

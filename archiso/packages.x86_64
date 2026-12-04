@@ -15,6 +15,7 @@ rsync
 unzip
 e2fsprogs
 dosfstools
+syslinux
 parted
 gptfdisk
 util-linux
