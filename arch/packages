@@ -40,3 +40,6 @@ liburing
 rdma-core
 ndctl
 python-pyopencl
+openmpi
+python-mpi4py
+ucx

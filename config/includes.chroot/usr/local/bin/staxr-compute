@@ -37,7 +37,24 @@ if __name__ == "__main__":
                         help="Split the reduction across configured trusted SSH hosts")
     parser.add_argument("--numa", type=int, metavar="NODE",
                         help="Bind local worker and memory to a NUMA node")
+    parser.add_argument("--op", choices=("sum_squares","sum","min","max"), default="sum_squares")
     args = parser.parse_args()
+    fabric = Path(__file__).with_name("staxr-fabric")
+    if args.nodes and args.backend != "gpu":
+        if args.node or args.numa is not None or not 1 <= len(args.nodes) <= 32 or any(
+                not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", host) for host in args.nodes):
+            parser.error("invalid distributed host selection")
+        os.execvp("mpiexec", ["mpiexec", "--mca", "pml", "ucx", "--host", ",".join(args.nodes),
+                             "-n", str(len(args.nodes)), str(fabric), "--op", args.op])
+    if args.op != "sum_squares":
+        if args.backend == "gpu" or args.node or args.numa is not None:
+            parser.error("this operation requires the local or distributed CPU backend")
+        os.execv(str(fabric), [str(fabric), "--op", args.op])
+    if not args.node and not args.nodes and args.numa is None:
+        import runpy
+        placement = runpy.run_path(str(fabric))
+        placement["place_worker"]()
+        placement["prefer_cxl"]()
     if args.numa is not None:
         if args.node or args.nodes or args.numa < 0:
             parser.error("--numa requires a local nonnegative node")

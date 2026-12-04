@@ -1,0 +1,82 @@
+#!/usr/bin/python3
+"""Distributed float64 reductions over MPI buffers. Rank zero reads JSON stdin."""
+import argparse
+import json
+import os
+import sys
+from pathlib import Path
+
+
+def place_worker():
+    # Bind before allocating vectors. Respect affinity assigned by MPI or cgroups.
+    allowed = os.sched_getaffinity(0)
+    candidates = []
+    for directory in Path("/sys/devices/system/node").glob("node[0-9]*"):
+        cpus = {int(cpu.name[3:]) for cpu in directory.glob("cpu[0-9]*")} & allowed
+        if cpus:
+            candidates.append(cpus)
+    if candidates:
+        rank = int(os.getenv("OMPI_COMM_WORLD_LOCAL_RANK", "0"))
+        os.sched_setaffinity(0, sorted(candidates, key=min)[rank % len(candidates)])
+
+
+def prefer_cxl():
+    import ctypes
+    for dev in sorted(Path("/sys/bus/dax/devices").glob("dax*")):
+        if "cxl" not in str(dev.resolve()) or (dev/"driver").resolve().name != "kmem":
+            continue
+        node = int((dev/"target_node").read_text())
+        if node >= 0:
+            numa = ctypes.CDLL("libnuma.so.1")
+            if numa.numa_available() >= 0:
+                numa.numa_set_preferred(node)
+            return
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--op", choices=("sum_squares","sum","min","max"), default="sum_squares")
+    args = parser.parse_args()
+    place_worker()
+    prefer_cxl()
+    import numpy as np
+    from mpi4py import MPI
+    comm = MPI.COMM_WORLD
+    vector = None
+    error = None
+    if comm.rank == 0:
+        try:
+            raw = sys.stdin.buffer.read(1048577)
+            if len(raw) > 1048576:
+                raise ValueError("input exceeds 1 MiB")
+            vector = np.asarray(json.loads(raw), dtype=np.float64)
+            if vector.ndim != 1 or not np.isfinite(vector).all():
+                raise ValueError("expected finite vector")
+            if not vector.size and args.op in ("min","max"):
+                raise ValueError("empty vector has no extrema")
+        except (ValueError, TypeError, OverflowError) as exc:
+            error = str(exc)
+    error = comm.bcast(error, root=0)
+    if error:
+        parser.exit(2, error+"\n")
+    size = comm.bcast(len(vector) if comm.rank == 0 else None, root=0)
+    counts = [size//comm.size + int(i < size%comm.size) for i in range(comm.size)]
+    offsets = np.cumsum([0]+counts[:-1])
+    shard = np.empty(counts[comm.rank], dtype=np.float64)
+    comm.Scatterv([vector, counts, offsets, MPI.DOUBLE] if comm.rank == 0 else None, shard)
+    if args.op == "min":
+        value, op = shard.min(initial=np.inf), MPI.MIN
+    elif args.op == "max":
+        value, op = shard.max(initial=-np.inf), MPI.MAX
+    elif args.op == "sum":
+        value, op = shard.sum(), MPI.SUM
+    else:
+        value, op = np.dot(shard, shard), MPI.SUM
+    total = np.zeros(1)
+    comm.Reduce(np.array([value]), total, op=op)
+    if comm.rank == 0:
+        print(json.dumps({args.op: float(total[0]), "workers": comm.size}, allow_nan=False))
+
+
+if __name__ == "__main__":
+    main()
