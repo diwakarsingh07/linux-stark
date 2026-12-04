@@ -70,7 +70,7 @@ python
 python-gobject
 python-pillow
 python-numpy
-python-sgp4
+# python-sgp4 is AUR-only; install it with an AUR helper to enable satellite tracking
 xdg-utils
 
 # Sign-in (greetd + GTK greeter inside cage)

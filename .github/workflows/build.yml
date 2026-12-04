@@ -17,10 +17,18 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build in Arch Linux
         run: |
+          set -o pipefail
           docker run --rm --privileged -v "$PWD:/src" -w /src archlinux:latest bash -ec '
             pacman -Sy --noconfirm --needed archiso gcc git
             bash build.sh
-          '
+          ' 2>&1 | tee build.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            tail -n 40 build.log | while IFS= read -r line; do
+              echo "::error::${line:0:900}"
+            done
+            exit "$status"
+          fi
       - name: Name the ISO Dsr OS 2
         run: |
           iso=$(ls out/*.iso | head -n 1)
