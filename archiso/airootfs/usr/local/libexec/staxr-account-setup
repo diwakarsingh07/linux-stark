@@ -1,0 +1,36 @@
+#!/bin/bash
+set -eu
+
+OWNER=dsr
+GREETER=greeter
+
+# The greeter account must exist before greetd starts; it never logs in to a shell.
+if ! id "$GREETER" >/dev/null 2>&1; then
+    useradd --system --create-home --home-dir /var/lib/greeter \
+            --shell /usr/bin/nologin "$GREETER"
+    chmod 0755 /var/lib/greeter
+fi
+usermod -aG video,render "$GREETER" 2>/dev/null || true
+
+# Create the owner account on first boot (useradd copies the skeleton HUD dotfiles).
+if ! id "$OWNER" >/dev/null 2>&1; then
+    useradd -m -c "STAXR Owner" -G wheel -s /bin/bash "$OWNER"
+fi
+
+# On persistent media keep an already-set password.
+if [ "$(passwd -S "$OWNER" | cut -d' ' -f2)" = P ]; then
+    exit 0
+fi
+
+chvt 1
+printf '\nSTAXR OS  |  First sign-in\nChoose a password for %s. Characters are hidden while typing.\n' "$OWNER" >/dev/tty
+while :; do
+    first=$(systemd-ask-password --timeout=0 "STAXR OS | Choose password for $OWNER")
+    [ -n "$first" ] || continue
+    second=$(systemd-ask-password --timeout=0 "STAXR OS | Confirm password for $OWNER")
+    if [ "$first" = "$second" ]; then
+        printf '%s:%s\n' "$OWNER" "$first" | chpasswd
+        exit 0
+    fi
+    printf 'Passwords differ. Please try again.\n' > /dev/tty
+done

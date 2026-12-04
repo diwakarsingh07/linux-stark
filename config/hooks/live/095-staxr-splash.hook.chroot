@@ -1,4 +1,0 @@
-#!/bin/sh
-set -eu
-plymouth-set-default-theme staxr
-update-initramfs -u -k all

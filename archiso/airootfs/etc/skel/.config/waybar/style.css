@@ -1,0 +1,179 @@
+/* STAXR OS · Stark HUD bar */
+
+* {
+  font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace;
+  font-size: 12px;
+  min-height: 0;
+  border: none;
+  border-radius: 0;
+}
+
+window#waybar {
+  background: transparent;
+  color: #d8f6ff;
+}
+
+window#waybar.hidden {
+  opacity: 0.2;
+}
+
+/* The bar itself is a floating glass strip */
+.modules-left,
+.modules-center,
+.modules-right {
+  background: rgba(4, 12, 18, 0.78);
+  border: 1px solid rgba(114, 229, 242, 0.28);
+  border-radius: 14px;
+  padding: 0 8px;
+  box-shadow: 0 0 22px rgba(0, 220, 255, 0.18);
+}
+
+.modules-left {
+  padding-left: 14px;
+}
+
+.modules-right {
+  padding-right: 14px;
+}
+
+/* Every module reads as a HUD chip */
+#custom-brand,
+#custom-reactor,
+#cpu,
+#memory,
+#disk,
+#temperature,
+#network,
+#pulseaudio,
+#battery,
+#clock,
+#window,
+#workspaces button {
+  color: #bfeffa;
+  background: transparent;
+  padding: 0 10px;
+  margin: 5px 1px;
+  border-radius: 9px;
+  letter-spacing: 0.6px;
+}
+
+#custom-brand {
+  color: #00f0ff;
+  font-weight: 700;
+  letter-spacing: 3px;
+  padding-right: 14px;
+  text-shadow: 0 0 10px rgba(0, 240, 255, 0.85);
+}
+
+#custom-reactor {
+  color: #8ff4ff;
+  text-shadow: 0 0 12px rgba(0, 240, 255, 0.6);
+}
+
+#window {
+  color: #7fb8c6;
+  font-style: italic;
+}
+
+#window.empty {
+  background: transparent;
+}
+
+/* Workspaces are reactor cells */
+#workspaces button {
+  padding: 0 7px;
+  color: #3f6f7d;
+  transition: color 180ms ease, background 180ms ease;
+}
+
+#workspaces button:hover {
+  background: rgba(0, 190, 220, 0.18);
+  color: #d8f6ff;
+}
+
+#workspaces button.active {
+  background: rgba(0, 240, 255, 0.16);
+  color: #00f0ff;
+  box-shadow: inset 0 -2px 0 rgba(0, 240, 255, 0.9), 0 0 14px rgba(0, 240, 255, 0.45);
+}
+
+#workspaces button.urgent {
+  background: rgba(255, 122, 122, 0.22);
+  color: #ff9a9a;
+}
+
+/* State colours */
+#cpu,
+#memory,
+#temperature {
+  border-left: 1px solid rgba(114, 229, 242, 0.14);
+}
+
+#cpu.warning,
+#memory.warning,
+#temperature.warning {
+  color: #ffd27a;
+}
+
+#cpu.critical,
+#memory.critical,
+#temperature.critical {
+  color: #ff8a8a;
+  text-shadow: 0 0 10px rgba(255, 90, 90, 0.7);
+}
+
+#battery.warning {
+  color: #ffd27a;
+}
+
+#battery.critical:not(.charging) {
+  color: #ff8a8a;
+  animation: reactor-pulse 1.4s ease-in-out infinite alternate;
+}
+
+#network.disconnected {
+  color: #ff9a9a;
+  background: rgba(255, 90, 90, 0.14);
+  border-radius: 9px;
+}
+
+#pulseaudio.muted {
+  color: #6d8f99;
+}
+
+#clock {
+  color: #d8f6ff;
+  font-weight: 600;
+  letter-spacing: 1.2px;
+}
+
+/* Subtle scanline texture over the chips */
+#custom-brand:hover,
+#clock:hover,
+#custom-reactor:hover {
+  background: rgba(0, 200, 235, 0.14);
+}
+
+@keyframes reactor-pulse {
+  from { opacity: 1; }
+  to   { opacity: 0.45; }
+}
+
+tooltip {
+  background: rgba(4, 12, 18, 0.96);
+  border: 1px solid rgba(114, 229, 242, 0.45);
+  border-radius: 12px;
+  color: #d8f6ff;
+}
+
+tooltip label {
+  color: #d8f6ff;
+  padding: 2px 6px;
+}
+
+menu {
+  background: rgba(4, 12, 18, 0.97);
+  border: 1px solid rgba(114, 229, 242, 0.4);
+  border-radius: 12px;
+  color: #d8f6ff;
+}

@@ -1,0 +1,71 @@
+/* STAXR OS - Stark HUD sign-in (gtkgreet / GTK3) */
+
+window {
+  background-color: #04090d;
+  background-image: url("/usr/share/backgrounds/staxr/bmw-red.jpg");
+  background-size: cover;
+  background-position: center;
+  color: #d8f6ff;
+  font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace;
+}
+
+box {
+  background-color: rgba(4, 12, 18, 0.72);
+  border: 1px solid rgba(114, 229, 242, 0.55);
+  border-radius: 18px;
+  padding: 26px 34px;
+  box-shadow: 0 0 42px rgba(0, 220, 255, 0.28);
+}
+
+label {
+  color: #8ff4ff;
+  font-size: 12px;
+  letter-spacing: 3px;
+}
+
+entry {
+  background-color: rgba(5, 20, 28, 0.92);
+  color: #eaffff;
+  border: 1px solid rgba(72, 200, 220, 0.45);
+  border-radius: 10px;
+  padding: 10px 14px;
+  min-width: 300px;
+  caret-color: #00f0ff;
+  font-size: 15px;
+}
+
+entry:focus {
+  border-color: #00f0ff;
+  box-shadow: 0 0 16px rgba(0, 240, 255, 0.55);
+}
+
+button {
+  background-color: rgba(10, 38, 50, 0.95);
+  background-image: none;
+  color: #bff6ff;
+  border: 1px solid rgba(90, 220, 240, 0.5);
+  border-radius: 10px;
+  padding: 9px 20px;
+  margin: 6px 4px 0 4px;
+  letter-spacing: 1px;
+}
+
+button:hover {
+  background-color: rgba(0, 190, 220, 0.32);
+  border-color: #00f0ff;
+  color: #ffffff;
+}
+
+combobox button {
+  border-radius: 8px;
+}
+
+combobox window {
+  background-color: #061219;
+  border: 1px solid rgba(114, 229, 242, 0.4);
+}
+
+combobox window cellview {
+  color: #cdf3ff;
+  padding: 4px 10px;
+}

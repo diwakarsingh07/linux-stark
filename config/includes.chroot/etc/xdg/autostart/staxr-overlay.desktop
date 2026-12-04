@@ -1,5 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=STAXR desktop telemetry
-OnlyShowIn=XFCE;
-Exec=staxr-reactor

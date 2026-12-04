@@ -1,8 +1,0 @@
-#!/bin/sh
-set -eu
-case "$#" in
-1) case "$1" in download|install) ;; *) exit 2;; esac;;
-2) [ "$1" = install ] && [ "$2" = --live-session ] || exit 2;;
-*) exit 2;;
-esac
-exec /usr/local/bin/staxr-update "$@"

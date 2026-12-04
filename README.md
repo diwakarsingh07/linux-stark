@@ -1,6 +1,8 @@
-# Staxr OS
+# Staxr OS 2.0 — Stark HUD
 
-Staxr OS is a Debian 13 amd64 and arm64 live desktop with Xfce and an optional Sway session. Its native Working Lab puts a network view, calendar or interactive globe in the centre and keeps CPU, memory, disk and network readings visible alongside it. The desktop targets laptops with integrated graphics, including 11th-generation Intel Core i3 systems.
+Staxr OS is an Arch Linux live desktop built around **Hyprland** and a Stark Industries–style heads-up interface. It boots straight into a JARVIS-themed session: a cyan HUD bar, a pinned arc-reactor core with live telemetry, the Working Lab in the centre, and a reactor-glowing lock screen. It targets laptops with integrated graphics.
+
+Version 2 replaces the Debian 13 / live-build / Xfce + Sway session with an **archiso** image and a **Hyprland** session.
 
 ## License
 
@@ -8,100 +10,101 @@ Copyright © 2026 Diwakar. The [Staxr Industries Personal Proprietary License](L
 
 ## Download and boot
 
-1. Download your architecture from the latest successful [ISO build](https://github.com/diwakarsingh07/linux-stark/actions/workflows/build.yml). For Intel PCs select amd64.
-2. Extract and attach the ISO to the virtual optical drive. Attach the optional settings disk before first boot.
-3. Select STAXR Desktop at sign-in. Open Working Lab from the dock.
+1. Download the latest successful [ISO build](https://github.com/diwakarsingh07/linux-stark/actions/workflows/build.yml) artifact (`Dsr OS 2 iso`, the file is `Dsr-OS-2-x86_64.iso`).
+2. Write it to a USB stick or attach it to a virtual machine (UEFI or BIOS).
+3. At the sign-in screen choose the password for `dsr` on first boot, then sign in.
+4. **STAXR Desktop** starts Hyprland and the Working Lab.
 
-## Sway desktop shortcuts
+## The Stark HUD
+
+| Surface | What it is |
+| --- | --- |
+| HUD bar | Floating frosted `waybar` strip: reactor status, workspaces as reactor cells, CPU/MEM/disk/temp, network, audio, battery, reactor clock |
+| JARVIS overlay | Pinned bottom-right reactor core with rotating reticles, CPU and memory arcs, live uplink rate and a scrolling diagnostics line |
+| Reactor gauges | Desktop arc gauges for CPU and memory next to the globe button |
+| Working Lab | The centre console: network interfaces, Orbit atlas, calendar, telemetry, JARVIS console |
+| Sign-in | Stark HUD GTK greeter (`greetd` + `gtkgreet` in `cage`) with the black BMW night wallpaper |
+| Lock screen | `hyprlock` reactor ring, `$TIME`, passcode field and "Stark Industries · authorized personnel only" |
+| Launcher | `fuzzel` command console (`◈` prompt) |
+| Console | `kitty` with the reactor palette, glass opacity and powerline tabs |
+
+Visual language: reactor cyan `#00f0ff` on near-black `#050a0e`, 14 px rounded windows, 7 px three-pass blur with vibrancy, cyan glow shadows, 45° gradient borders, spring animations, and a black BMW with red headlights as the wallpaper.
+
+## Hyprland shortcuts
 
 Super is the Windows-logo key on most PC keyboards.
 
 | Shortcut | Action |
 | --- | --- |
+| Super + Return | Open the kitty console |
+| Super + D | Open the command console (fuzzel) |
 | Super + H | Open Working Lab |
-| Super + G | Open Staxr Orbit in a separate window |
-| Super + Enter | Open the foot terminal with the MR.DSR greeting |
-| Super + D | Open the launcher |
-| Super + B | Open Firefox ESR for direct browsing |
-| Super + T | Open the bundled Tor Browser |
+| Super + G | Open Staxr Orbit atlas |
+| Super + E | Open the file browser |
+| Super + B | Open Firefox with the Stark HUD profile |
 | Super + J | Open the JARVIS command prompt |
-| Super + Shift + Q | Close the focused window |
+| Super + L | Lock the session (reactor lock screen) |
+| Super + F / V / P | Fullscreen / float / pseudo |
+| Super + 1…0 | Switch workspace |
+| Super + Shift + 1…0 | Move the window to a workspace |
+| Super + Shift + Q | Close the session |
+| Super + S | Scratchpad ("magic" workspace) |
+| Print / Super + Print | Screenshot to the clipboard |
 
 ## Orbit and JARVIS
 
-Drag the globe to rotate the offline atlas. Open **Instruments** to search satellite catalogues, display predicted ground tracks, inspect terrain, or load news, weather and transport feeds. Low Detail is the default. High Detail increases rendering resolution and the number of orbit samples. Online layers depend on their providers. World AIS needs an `AISSTREAM_API_KEY` in the app environment. Saved Routes replays observations recorded locally.
+Drag the globe to rotate the offline atlas. Open **Instruments** to search satellite catalogues, display predicted ground tracks, inspect terrain, or load news, weather and transport feeds. Low Detail is the default; High Detail raises rendering resolution and orbit samples. Online layers depend on their providers. World AIS needs an `AISSTREAM_API_KEY` in the app environment. Saved Routes replays observations recorded locally.
 
 JARVIS runs a fixed set of commands, including `status`, `network` and `orbit`. For optional diagnostics and forensics packages, run `sudo staxr-install-tools` in the live session.
 
-## Privacy and verification
+## Privacy
 
-The build checks the official Tor Browser archive against the Tor Browser Developers signing key. Tor Browser connects through Tor; Firefox's direct profile and other applications use their own network connections. The image configures nftables, AppArmor, kernel hardening and MAC randomization for NetworkManager connections.
+`nftables` drops unsolicited inbound traffic, AppArmor-style kernel hardening sysctls are applied, and NetworkManager randomizes MAC addresses for Wi-Fi and Ethernet connections. Firefox's Stark profile uses DNS-over-HTTPS. The optional Tor Browser path uses `torbrowser-launcher` and is not installed on the image.
 
-To check a booted image, inspect `systemctl status nftables apparmor NetworkManager`, `sudo nft list ruleset`, `sudo aa-status` and Firefox's `about:policies`. Confirm browser connectivity and DNS behaviour separately for each browser.
+To check a booted image: `systemctl status greetd NetworkManager nftables`, `sudo nft list ruleset`, `sysctl kernel.kptr_restrict`, and `hyprctl version`.
 
 ## Build from source
 
-On a clean Debian 13 amd64 system, allow at least 15 GB of free disk space and an internet connection:
+On any Arch Linux system (or the `archlinux:latest` container), allow at least 15 GB of free disk space and an internet connection:
 
 ```sh
-sudo apt update
-sudo apt install git live-build debootstrap gcc libc6-dev
+sudo pacman -Sy --needed archiso gcc git
 git clone https://github.com/diwakarsingh07/linux-stark.git
 cd linux-stark
 sudo bash build.sh
 ```
 
-The ISO appears in the repository root. To build on GitHub, open **Build Staxr live ISO**, select **Run workflow**, and download `staxr-amd64` from the successful run's Artifacts section. The separate Working Lab verification workflow exercises the desktop on a virtual display. [ISO workflow](https://github.com/diwakarsingh07/linux-stark/actions/workflows/build.yml) · [Desktop verification](https://github.com/diwakarsingh07/linux-stark/actions/workflows/verify-lab.yml)
+The ISO appears in `out/`. `build.sh` compiles the native cores into the profile, writes the owner marker, then runs `mkarchiso`. To build on GitHub, open **Build Dsr OS 2 live ISO**, select **Run workflow**, and download the `Dsr OS 2 iso` artifact from the successful run. The separate **Desktop verification** workflow checks the Hyprland profile in Arch: Python syntax, shell syntax, `luac -p` on `hyprland.lua`, the waybar config and the C cores.
 
-### STAXR updates from GitHub
+### Profile layout
 
-Push desktop changes to main under `config/includes.chroot/usr/local/bin` or
-`config/includes.chroot/usr/share/staxr/orbit`. GitHub Actions packages the six desktop
-launchers and Orbit data, tests a package upgrade and downgrade, then publishes
-a numbered GitHub Release with a Sigstore bundle. The client checks the signing
-workflow identity and main branch before handing the package to dpkg.
+```
+archiso/
+  profiledef.sh              ISO identity, boot modes, file permissions
+  packages.x86_64            Arch packages (Hyprland, waybar, greetd, apps)
+  pacman.conf                build-time pacman configuration
+  efiboot/ syslinux/ grub/   systemd-boot, syslinux and GRUB menus
+  airootfs/
+    etc/greetd/              greetd + gtkgreet sign-in and its CSS
+    etc/skel/                the Stark HUD dotfiles copied to new accounts
+    etc/systemd/system/      first-boot account setup, enabled services
+    usr/local/bin/           Working Lab, Orbit, JARVIS, reactor and launchers
+    usr/share/staxr/orbit/   offline atlas data and feed loaders
+    usr/share/backgrounds/   black BMW wallpaper (`bmw-red.jpg`)
+src/                         native telemetry, disk and grid cores
+```
 
-Open **Updates** in Working Lab or run `staxr-update check`. In an administrator
-shell use `staxr-update apply` or `staxr-update rollback`, then reopen Working Lab.
-On live media add `--live-session` to explicitly change the overlay. Booting
-without persistence discards that overlay. Changes to the kernel, drivers, core
-libraries, updater or login system are delivered in the full architecture-specific
-ISO from the Build Staxr live ISO workflow. Existing ISOs need one replacement
-with an updater-enabled build.
+### Editing the HUD
 
-Working Lab → Updates now opens a graphical update center. Check the release,
-download its signed desktop and sign-in packages, then install the cached
-version. The active local user authenticates for these two operations. Login
-changes take effect the next time the greeter starts. On live media, keep the
-VM running unless persistence is configured. Kernel and boot image changes
-still use the full ISO. Existing updater-equipped images can bootstrap the
-new client using the previous privileged desktop apply command.
+- Session: `~/.config/hypr/hyprland.lua` (Hyprland 0.55+ Lua API). It reloads on save; `hyprctl reload` forces it.
+- Bar: `~/.config/waybar/config.jsonc` and `style.css`.
+- Lock screen: `~/.config/hypr/hyprlock.conf`; idle: `hypridle.conf`; wallpaper: `hyprpaper.conf`.
+- Console: `~/.config/kitty/kitty.conf`; launcher: `~/.config/fuzzel/fuzzel.ini`.
+- Accents: `~/.config/gtk-3.0/gtk.css` and `~/.config/gtk-4.0/gtk.css`.
+- System-wide look (greeter, wallpaper path, skeleton): `archiso/airootfs/`.
 
-### STAXR desktop and saved sessions
+### Status of version 2
 
-Select STAXR Desktop at sign-in for Xfce, Thunar, Settings, a searchable Start
-menu and a centred launcher panel. The upper panel restores minimized windows and
-opens the session power dialog. Sleep availability depends on the machine.
-The desktop telemetry overlay displays actual CPU, memory and disk readings.
-Sway remains selectable.
+Shipped: Arch base, Hyprland session, HUD bar, JARVIS overlay, reactor gauges, Working Lab, Orbit atlas, GTK sign-in, lock screen, launcher, console, wallpaper, build script and CI.
 
-For VirtualBox persistence download the settings-disk artifact from the same
-ISO build. Extract the VDI once and attach it as an existing SATA hard disk
-with the VM powered off. Keep the ISO in the optical drive and boot from it.
-Set the password on the first boot with that VDI attached. Subsequent live
-boots reuse the same password, settings and files. Keep that same VDI when
-updating the ISO. The disk is unencrypted; keep it private. With no matching
-settings disk attached, sessions remain temporary.
-
-### Earth and reactor gauges
-
-Choose **Explore Earth** from Working Lab, Orbit, or the desktop gauges. Marble
-opens the worldwide OpenStreetMap theme. Rotate the globe, search for a place
-(include district and country for ambiguous names), then zoom for streets.
-New tiles and online place searches require internet. Earth is a cartographic
-globe; available village names and local detail depend on map coverage.
-Orbit's offline outline view and instrument layers remain available separately.
-On an older ISO install the native dependencies before applying the desktop update:
-
-    sudo apt update
-    sudo apt install marble marble-plugins python3-gi-cairo
+Not carried over from 1.x: the signed self-update client (`dpkg` + Sigstore), the VirtualBox settings-disk persistence flow, and the LightDM greeter package. Arch packages its own software, so update delivery and persistence need to be designed again before they return.

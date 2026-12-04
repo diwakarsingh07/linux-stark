@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=STAXR Desktop
+Comment=Hyprland Stark HUD desktop
+Exec=Hyprland
+Type=Application
+DesktopNames=Hyprland

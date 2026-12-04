@@ -1,0 +1,21 @@
+#!/bin/sh
+# STAXR OS · command console launcher
+choice=$(printf '%s\n' \
+    'Applications' \
+    'Working Lab' \
+    'Orbit atlas' \
+    'Telemetry' \
+    'Network' \
+    'Files' \
+    'Browser' \
+    'JARVIS' | fuzzel --dmenu --prompt '◈ STAXR > ') || exit
+case "$choice" in
+    Applications) exec fuzzel ;;
+    'Working Lab') exec staxr-hud ;;
+    'Orbit atlas') exec staxr-orbit ;;
+    Telemetry) exec kitty --hold staxr-stats ;;
+    Network) exec kitty --hold nmcli device status ;;
+    Files) exec staxr-files ;;
+    Browser) exec staxr-browser direct ;;
+    JARVIS) exec kitty staxr-assistant ;;
+esac

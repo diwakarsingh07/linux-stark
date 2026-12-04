@@ -1,4 +1,4 @@
-name: Build Staxr live ISO
+name: Build Dsr OS 2 live ISO
 on:
   workflow_dispatch:
   push:
@@ -6,54 +6,28 @@ on:
     paths:
       - .github/workflows/build.yml
       - build.sh
-      - config/**
+      - archiso/**
       - src/**
-      - packaging/**
-      - updates/**
 permissions:
   contents: read
 jobs:
   iso:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - arch: amd64
-            runner: ubuntu-24.04
-          - arch: arm64
-            runner: ubuntu-24.04-arm
-    runs-on: ${{ matrix.runner }}
-    steps:
-      - uses: actions/checkout@v4
-      - name: Build in Debian 13
-        run: |
-          docker run --rm --privileged -v "$PWD:/src" -w /src debian:trixie bash -ec '
-            apt-get update
-            apt-get install -y live-build debootstrap gcc libc6-dev
-            bash build.sh
-          '
-      - uses: actions/upload-artifact@v4
-        with:
-          name: staxr-${{ matrix.arch }}
-          path: live-image-*.iso
-          if-no-files-found: error
-
-  settings-disk:
     runs-on: ubuntu-24.04
     steps:
-      - name: Create empty persistent settings disk for VirtualBox
+      - uses: actions/checkout@v4
+      - name: Build in Arch Linux
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y qemu-utils
-          mkdir seed
-          echo '/ union' > seed/persistence.conf
-          truncate -s 8G settings.raw
-          mkfs.ext4 -q -F -L staxr-data -d seed settings.raw
-          test "$(debugfs -R 'cat /persistence.conf' settings.raw 2>/dev/null)" = '/ union'
-          e2fsck -fn settings.raw
-          qemu-img convert -f raw -O vdi settings.raw staxr-settings.vdi
-          qemu-img compare -f raw -F vdi settings.raw staxr-settings.vdi
+          docker run --rm --privileged -v "$PWD:/src" -w /src archlinux:latest bash -ec '
+            pacman -Sy --noconfirm --needed archiso gcc git
+            bash build.sh
+          '
+      - name: Name the ISO Dsr OS 2
+        run: |
+          iso=$(ls out/*.iso | head -n 1)
+          mv "$iso" "out/Dsr-OS-2-x86_64.iso"
+          ls -lh out/*.iso
       - uses: actions/upload-artifact@v4
         with:
-          name: staxr-settings-disk
-          path: staxr-settings.vdi
+          name: Dsr OS 2 iso
+          path: out/*.iso
+          if-no-files-found: error

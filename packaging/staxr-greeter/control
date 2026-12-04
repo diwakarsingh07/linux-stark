@@ -1,7 +1,0 @@
-Package: staxr-greeter
-Version: 1.0-1
-Architecture: all
-Maintainer: Staxr OS <staxr@localhost>
-Provides: lightdm-greeter
-Depends: python3-gi, gir1.2-lightdm-1, gir1.2-gtk-3.0
-Description: STAXR graphical sign-in screen for LightDM

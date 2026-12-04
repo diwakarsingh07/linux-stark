@@ -1,0 +1,45 @@
+/* STAXR OS · GTK4 HUD accents */
+
+@define-color accent_color #00f0ff;
+@define-color accent_bg_color #0c4a5a;
+@define-color accent_fg_color #ffffff;
+@define-color window_bg_color #050a0e;
+@define-color window_fg_color #d8f6ff;
+@define-color view_bg_color #08141a;
+@define-color view_fg_color #d8f6ff;
+@define-color headerbar_bg_color #06121a;
+@define-color headerbar_fg_color #d8f6ff;
+@define-color card_bg_color #08141a;
+@define-color popover_bg_color #06121a;
+
+headerbar {
+  box-shadow: 0 0 18px rgba(0, 200, 240, 0.12);
+  border-bottom: 1px solid rgba(114, 229, 242, 0.22);
+}
+
+button {
+  border-radius: 8px;
+}
+
+button:hover {
+  background-color: rgba(0, 190, 220, 0.25);
+  color: #ffffff;
+}
+
+entry {
+  border-radius: 8px;
+  caret-color: #00f0ff;
+}
+
+entry:focus-within {
+  box-shadow: 0 0 12px rgba(0, 240, 255, 0.35);
+}
+
+progressbar progress {
+  background-color: #00c8e0;
+}
+
+scrollbar slider {
+  background-color: rgba(114, 229, 242, 0.35);
+  border-radius: 6px;
+}

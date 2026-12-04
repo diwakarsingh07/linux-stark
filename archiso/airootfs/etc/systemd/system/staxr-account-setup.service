@@ -1,0 +1,18 @@
+[Unit]
+Description=Prepare the STAXR live account and greeter account
+DefaultDependencies=no
+After=local-fs.target systemd-remount-fs.service
+Before=greetd.service systemd-user-sessions.service shutdown.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+TimeoutStartSec=infinity
+StandardInput=tty-force
+StandardOutput=tty
+StandardError=tty
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVTDisallocate=yes
+ExecStart=/usr/local/libexec/staxr-account-setup

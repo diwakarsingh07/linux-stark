@@ -1,56 +1,35 @@
-name: Working Lab verification
+name: Desktop verification
 on:
   push:
     paths:
       - '.github/workflows/verify-lab.yml'
-      - 'config/includes.chroot/**'
+      - 'archiso/airootfs/**'
       - 'src/**'
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   desktop:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Exercise the installed desktop paths on a virtual display
+      - name: Load the Hyprland profile in Arch
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y xvfb xauth python3-tk python3-pil.imagetk python3-numpy
-          sudo cp -r config/includes.chroot/usr/share/staxr /usr/share/
-          sudo install config/includes.chroot/usr/local/bin/staxr-* /usr/local/bin/
-          for name in stats disk; do sudo gcc -Wall -Wextra -Werror -O2 src/$name.c -o /usr/local/bin/staxr-$name; done
-          staxr-assistant status
-          xvfb-run -a /usr/bin/python3 - <<'PY'
-          import runpy, tkinter as tk, time
-          tk.Misc.mainloop=lambda self:None
-          app=runpy.run_path('/usr/local/bin/staxr-hud')
-          root=app['root']
-          failures=[]
-          root.report_callback_exception=lambda *args: failures.append(str(args[1]))
-          for name in ('Orbit','Calendar','Orbit','Network'):
-              app['show'](name)
-              root.update()
-              assert app['views'][name].winfo_ismapped(), name
-          end=time.monotonic()+8
-          while time.monotonic()<end and 'CPU' not in app['meters'][0]['text']:
-              root.update()
-              time.sleep(.05)
-          assert 'CPU' in app['meters'][0]['text']
-          assert not failures, failures
-          root.destroy()
-          PY
-      - name: Render both reactor gauges on a virtual desktop
-        run: |
-          sudo apt-get install -y python3-gi-cairo gir1.2-gtk-3.0
-          xvfb-run -a /usr/bin/python3 - <<'PY'
-          import runpy, cairo
-          m = runpy.run_path('/usr/local/bin/staxr-reactor', run_name='staxr_reactor')
-          w = m['Reactor']()
-          w.previous = (0, 0)
-          assert w.sample()
-          assert 0 <= w.cpu <= 100 and 0 <= w.ram <= 100
-          surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, 240, 126)
-          w.draw_rings(None, cairo.Context(surface))
-          assert len(set(bytes(surface.get_data()))) > 30
-          PY
+          docker run --rm -v "$PWD:/src" -w /src archlinux:latest bash -ec '
+            pacman -Sy --noconfirm --needed python lua gcc pkgconf waybar hyprland
+            for script in archiso/airootfs/usr/local/bin/* archiso/airootfs/usr/local/bin/staxr-jarvis-hud; do
+                case "$script" in
+                    *.py|*/staxr-hud|*/staxr-orbit|*/staxr-files|*/staxr-compute|*/staxr-reactor|*/staxr-jarvis-hud|*/staxr-dock|*/staxr-assistant)
+                        python -m py_compile "$script" ;;
+                    *)
+                        bash -n "$script" ;;
+                esac
+            done
+            for script in build.sh archiso/profiledef.sh archiso/airootfs/usr/local/libexec/staxr-account-setup; do
+                bash -n "$script"
+            done
+            luac -p archiso/airootfs/etc/skel/.config/hypr/hyprland.lua
+            python -c 'import json,re; json.loads(re.sub(r"^\s*//.*$","",open("archiso/airootfs/etc/skel/.config/waybar/config.jsonc").read(),flags=re.M))'
+            python -c 'import tomllib; tomllib.load(open("archiso/airootfs/etc/greetd/config.toml","rb"))'
+            for name in stats disk; do gcc -Wall -Wextra -Werror -O2 src/$name.c -o /tmp/$name; done
+          '

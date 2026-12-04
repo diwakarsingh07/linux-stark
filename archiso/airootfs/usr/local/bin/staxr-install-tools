@@ -1,0 +1,6 @@
+#!/bin/sh
+# STAXR OS · optional diagnostics and forensics packages
+set -eu
+[ "$(id -u)" = 0 ] || { echo "Run this with sudo." >&2; exit 2; }
+pacman -Sy --needed --noconfirm tcpdump sleuthkit strace binutils iw nmap
+printf 'Diagnostics and forensics tools installed.\n'

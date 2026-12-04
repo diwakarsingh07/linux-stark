@@ -1,0 +1,12 @@
+NAME="Staxr OS"
+PRETTY_NAME="Staxr OS 2.0 (Hyprland)"
+ID=staxr
+ID_LIKE=arch
+BUILD_ID=rolling
+ANSI_COLOR="0;36"
+HOME_URL="https://github.com/diwakarsingh07/linux-stark"
+DOCUMENTATION_URL="https://github.com/diwakarsingh07/linux-stark/blob/main/README.md"
+SUPPORT_URL="https://github.com/diwakarsingh07/linux-stark/issues"
+LOGO=staxr
+VERSION_ID="2.0"
+VERSION="2.0 (Arc Reactor)"

@@ -1,5 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=STAXR dock
-OnlyShowIn=XFCE;
-Exec=/usr/local/libexec/staxr-xfce-dock

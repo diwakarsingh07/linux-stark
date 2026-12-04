@@ -1,6 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Tor Browser
-Exec=staxr-browser proxy
-Categories=Network;WebBrowser;
-Terminal=false

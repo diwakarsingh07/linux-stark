@@ -1,0 +1,7 @@
+# Staxr OS sign-in: greetd starts a GTK greeter inside a minimal cage compositor.
+[terminal]
+vt = 1
+
+[default_session]
+command = "cage -s -- gtkgreet --background /usr/share/backgrounds/staxr/bmw-red.jpg --style /etc/greetd/gtkgreet.css"
+user = "greeter"
