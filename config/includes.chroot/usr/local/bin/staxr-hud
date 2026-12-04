@@ -42,7 +42,25 @@ def button(parent,text,action,side="top"):
     return item
 
 def pane(parent):
-    return tk.Frame(parent,bg=panel,highlightthickness=1,highlightbackground=edge)
+    frame = tk.Frame(parent, bg=panel, highlightthickness=1, highlightbackground=edge)
+    for side in ("top", "bottom"):
+        rail = tk.Canvas(frame, height=9, width=1, bg=bg, highlightthickness=0)
+        rail.pack(side=side, fill="x")
+        def draw(event, canvas=rail, lower=side == "bottom"):
+            width = event.width
+            canvas.delete("all")
+            step = min(95, width // 3)
+            def line(points, color):
+                coords = []
+                for x, y in points:
+                    coords.extend((width-x if lower else x, 8-y if lower else y))
+                canvas.create_line(*coords, fill=color)
+            line([(0,7),(7,1),(step,1),(step+6,7),(width,7)], "#25729a")
+            line([(0,8),(8,3),(step-2,3),(step+4,8),(width,8)], "#49cdef")
+            for x in range(12, step-8, 10):
+                line([(x,7),(x+4,4)], "#46d9ff")
+        rail.bind("<Configure>", draw)
+    return frame
 
 header=pane(root)
 header.pack(fill="x",padx=8,pady=(8,4))
