@@ -42,7 +42,8 @@ ndctl
 python-pyopencl
 openmpi
 python-mpi4py
-ucx
+openucx
+syslinux
 zram-generator
 power-profiles-daemon
 brightnessctl

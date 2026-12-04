@@ -1,8 +1,15 @@
-name: Build STAXR Arch Hyprland ISO
+name: Build Dsr OS 2 live ISO
 on:
   workflow_dispatch:
   push:
-    paths: ['arch/**','build.sh','config/**','src/**','.github/workflows/build.yml']
+    branches: [main, arch-hyprland-desktop]
+    paths:
+      - .github/workflows/build.yml
+      - build.sh
+      - arch/**
+      - config/**
+      - archiso/**
+      - src/**
 permissions:
   contents: read
 jobs:
@@ -10,14 +17,29 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Build Arch x86_64
+      - name: Build in Arch Linux
         run: |
-          docker run --rm --privileged -v "$PWD:/src" -w /src archlinux:base-devel bash -euc '
-            pacman -Syu --noconfirm archlinux-keyring archiso git jq liburing
+          set +e
+          set -o pipefail
+          docker run --rm --privileged -v "$PWD:/src" -w /src archlinux:base-devel bash -ec '
+            pacman -Syu --noconfirm --needed archlinux-keyring archiso gcc git liburing jq
             bash build.sh
-          '
+          ' 2>&1 | tee build.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            tail -n 10 build.log | while IFS= read -r line; do
+              echo "::error::${line:0:900}"
+            done
+            exit "$status"
+          fi
+      - name: Name the ISO Dsr OS 2
+        run: |
+          iso=$(ls out/*.iso | head -n 1)
+          sudo chown "$(id -u):$(id -g)" out "$iso"
+          mv "$iso" "out/Dsr-OS-2-x86_64.iso"
+          ls -lh out/*.iso
       - uses: actions/upload-artifact@v4
         with:
-          name: staxr-arch-x86_64
+          name: Dsr OS 2 iso
           path: out/*.iso
           if-no-files-found: error
