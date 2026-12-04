@@ -51,7 +51,7 @@ gcc -O2 src/stats.c -o "$dest/staxr-stats"
 gcc -O2 src/disk.c -o "$dest/staxr-disk"
 core=$root/usr/local/lib/staxr_core
 mkdir -p "$core"
-gcc -O2 -std=c11 src/staxr_core/{telemetry,stark_biocore,staxr_grid}.c -pthread -lrt -o "$dest/staxr-telemetry"
+gcc -DSTAXR_URING -O2 -std=c11 src/staxr_core/{telemetry,stark_biocore,staxr_grid}.c -pthread -lrt -luring -o "$dest/staxr-telemetry"
 gcc -O3 -shared -fPIC src/staxr_core/staxr_grid.c -pthread -lrt -o "$core/libstaxr_grid.so"
 gcc -O3 -DBIO_LIBRARY -shared -fPIC src/staxr_core/{telemetry,stark_biocore}.c -L"$core" -lstaxr_grid -Wl,-rpath,'$ORIGIN' -o "$core/libstaxr_biocore.so"
 cp src/staxr_core/{staxr_memory_bridge,stark_biocore}.py "$core/"

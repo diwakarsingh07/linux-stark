@@ -10,6 +10,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/epoll.h>
+#ifdef STAXR_URING
+#include <liburing.h>
+#include <poll.h>
+#endif
 #include <sys/eventfd.h>
 #include <sys/mman.h>
 #include <sys/prctl.h>
@@ -112,11 +116,41 @@ int bio_listen(Bio *core,int once,int bench,unsigned mask,unsigned sig,BioHook h
         _exit(produce(ring,ready,space,once,bench,core!=NULL));
     }
     close(done[1]);
+#ifdef STAXR_URING
+    struct io_uring queue;
+    int use_ring = io_uring_queue_init(2, &queue, 0) == 0;
+#endif
     uint64_t latencies[SAMPLES];
     unsigned wakes=0;
     unsigned seq=0;
     for(;;){
-        int n=epoll_wait(ep,&ev,1,-1);
+        int timeout = -1;
+#ifdef STAXR_URING
+        if (use_ring) {
+            struct io_uring_sqe *sqe = io_uring_get_sqe(&queue);
+            io_uring_prep_poll_add(sqe, ep, POLLIN);
+            int rc = io_uring_submit(&queue);
+            struct io_uring_cqe *completion;
+            if (rc == 1) {
+                do {
+                    rc = io_uring_wait_cqe(&queue, &completion);
+                } while (rc == -EINTR);
+                if (rc == 0) {
+                    rc = completion->res;
+                    io_uring_cqe_seen(&queue, completion);
+                }
+            } else {
+                rc = -1;
+            }
+            if (rc > 0) timeout = 0;
+            else {
+                io_uring_queue_exit(&queue);
+                use_ring = 0;
+            }
+        }
+#endif
+        int n=epoll_wait(ep,&ev,1,timeout);
+        if (!n) continue;
         if(n<0 && errno==EINTR)continue;
         if(n<0){kill(pid,SIGTERM);return 1;}
         if(ev.data.fd==ready){wakes++;eventfd_t count;if(eventfd_read(ready,&count)<0)return 1;}
@@ -141,6 +175,9 @@ int bio_listen(Bio *core,int once,int bench,unsigned mask,unsigned sig,BioHook h
                seq,seq/seconds,(unsigned long long)latencies[SAMPLES/2],
                (unsigned long long)latencies[SAMPLES*99/100],wakes);
     }
+#ifdef STAXR_URING
+    if (use_ring) io_uring_queue_exit(&queue);
+#endif
     int status;
     int result=waitpid(pid,&status,0)==pid && WIFEXITED(status)?WEXITSTATUS(status):1;
     close(ep);close(ready);close(space);close(done[0]);munmap(ring,sizeof *ring);

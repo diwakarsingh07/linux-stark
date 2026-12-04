@@ -1,6 +1,9 @@
 #!/usr/bin/python3
 """Route a bounded vector reduction to a local CPU, OpenCL GPU or trusted SSH node."""
 import argparse
+import os
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 import json
 import re
 import subprocess
@@ -30,7 +33,19 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--backend", choices=["cpu","gpu","auto"], default="auto")
     parser.add_argument("--node", help="Configured OpenSSH host alias")
+    parser.add_argument("--nodes", nargs="+", metavar="SSH_ALIAS",
+                        help="Split the reduction across configured trusted SSH hosts")
+    parser.add_argument("--numa", type=int, metavar="NODE",
+                        help="Bind local worker and memory to a NUMA node")
     args = parser.parse_args()
+    if args.numa is not None:
+        if args.node or args.nodes or args.numa < 0:
+            parser.error("--numa requires a local nonnegative node")
+        node = str(args.numa)
+        if not Path("/sys/devices/system/node/node" + node).is_dir():
+            parser.error("NUMA node unavailable")
+        os.execvp("numactl", ["numactl", "--cpunodebind="+node, "--membind="+node,
+                             sys.executable, __file__, "--backend", args.backend])
     data = sys.stdin.buffer.read(1048577)
     if len(data)>1048576: parser.error("Input exceeds 1 MiB")
     if args.node:
@@ -40,5 +55,19 @@ if __name__ == "__main__":
                                 input=data,timeout=60).returncode)
     array=np.asarray(json.loads(data),dtype=np.float32)
     if array.ndim!=1 or not np.all(np.isfinite(array)):parser.error("Expected finite numeric vector")
+    if args.nodes:
+        if len(args.nodes)>32 or any(not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", n) for n in args.nodes):
+            parser.error("Provide up to 32 configured SSH aliases")
+        def partial(job):
+            host, shard = job
+            result = subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes",
+                                     host, "staxr-compute", "--backend", args.backend],
+                                    input=json.dumps(shard.tolist()), text=True, capture_output=True,
+                                    timeout=60, check=True)
+            return float(json.loads(result.stdout)["sum_squares"])
+        with ThreadPoolExecutor(max_workers=len(args.nodes)) as pool:
+            values = pool.map(partial, zip(args.nodes, np.array_split(array, len(args.nodes))))
+            print(json.dumps({"sum_squares": sum(values), "nodes": args.nodes}))
+        sys.exit(0)
     value, device=reduce(array,args.backend)
     print(json.dumps({"sum_squares":value,"device":device},allow_nan=False))

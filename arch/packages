@@ -35,3 +35,8 @@ polkit
 figlet
 plymouth
 gpsd
+numactl
+liburing
+rdma-core
+ndctl
+python-pyopencl
