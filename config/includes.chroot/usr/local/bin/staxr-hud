@@ -67,17 +67,27 @@ header.pack(fill="x",padx=8,pady=(8,4))
 heading=tk.Label(header,text="STAXR / WORKING LAB",bg=panel,fg=cyan,font=(font[0],16))
 heading.pack(side="left",padx=12,pady=6)
 clock=tk.Label(header,bg=panel,fg=ink,font=font)
-def toggle_fullscreen():
+def window_action(dispatch, sway_args, fallback):
+    if os.getenv("HYPRLAND_INSTANCE_SIGNATURE"):
+        args = ["hyprctl", "eval", "hl.dispatch(" + dispatch + ")"]
+    elif os.getenv("SWAYSOCK"):
+        args = ["swaymsg", *sway_args]
+    else:
+        fallback()
+        return
     try:
-        subprocess.Popen(["hyprctl","dispatch","fullscreen","1"] if os.getenv("HYPRLAND_INSTANCE_SIGNATURE") else ["swaymsg","fullscreen","toggle"])
-    except OSError:
-        root.attributes("-fullscreen",not root.attributes("-fullscreen"))
+        subprocess.run(args, check=True, capture_output=True, timeout=2)
+    except (OSError, subprocess.SubprocessError):
+        fallback()
+
+def toggle_fullscreen():
+    window_action('hl.dsp.window.fullscreen({mode="maximized",action="toggle"})',
+                  ["fullscreen","toggle"],
+                  lambda: root.attributes("-fullscreen", not root.attributes("-fullscreen")))
 
 def minimize():
-    try:
-        subprocess.Popen(["hyprctl","dispatch","movetoworkspacesilent","special:minimized"] if os.getenv("HYPRLAND_INSTANCE_SIGNATURE") else ["swaymsg","move","scratchpad"])
-    except OSError:
-        root.iconify()
+    window_action('hl.dsp.window.move({workspace="special:minimized",follow=false})',
+                  ["move","scratchpad"], root.iconify)
 
 if os.environ.get("SWAYSOCK") or os.getenv("HYPRLAND_INSTANCE_SIGNATURE"):
     button(header,"×",root.destroy,side="right")
