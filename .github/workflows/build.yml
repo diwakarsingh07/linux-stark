@@ -1,8 +1,8 @@
-name: Build Dsr OS 2 live ISO
+name: Build STAXR Core live ISO
 on:
   workflow_dispatch:
   push:
-    branches: [main, arch-hyprland-desktop]
+    branches: [staxr-core]
     paths:
       - .github/workflows/build.yml
       - build.sh
@@ -32,14 +32,14 @@ jobs:
             done
             exit "$status"
           fi
-      - name: Name the ISO Dsr OS 2
+      - name: Name the ISO STAXR Core
         run: |
           iso=$(ls out/*.iso | head -n 1)
           sudo chown "$(id -u):$(id -g)" out "$iso"
-          mv "$iso" "out/Dsr-OS-2-x86_64.iso"
+          mv "$iso" "out/STAXR-Core-x86_64.iso"
           ls -lh out/*.iso
       - uses: actions/upload-artifact@v4
         with:
-          name: Dsr OS 2 iso
+          name: STAXR Core iso
           path: out/*.iso
           if-no-files-found: error
