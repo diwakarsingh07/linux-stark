@@ -121,8 +121,30 @@ def launch(args):
     except OSError as error:
         activity.config(text=str(error))
 
+def draw_scope(canvas, samples):
+    if not canvas.winfo_ismapped():
+        return
+    canvas.delete("all")
+    w, h = canvas.winfo_width(), canvas.winfo_height()
+    left, right, top, bottom = 16, max(30,w-16), 62, max(78,h-22)
+    ceiling = max(1, max(samples, default=0))
+    for i in range(5):
+        y = top+(bottom-top)*i/4
+        canvas.create_line(left,y,right,y,fill="#193d50",dash=(3,5))
+    canvas.create_text(left,12,anchor="nw",text="NETWORK THROUGHPUT",fill="#78bbce",font=(font[0],9))
+    reading = f"{samples[-1]:,.1f} KiB/s" if samples else "Sampling…"
+    canvas.create_text(left,28,anchor="nw",text=reading,fill="#c8f9ff",font=(font[0],20,"bold"))
+    if len(samples)>1:
+        points=[(right-(len(samples)-1-i)*(right-left)/38,bottom-v*(bottom-top)/ceiling)
+                for i,v in enumerate(samples)]
+        canvas.create_polygon([*points,(right,bottom),(points[0][0],bottom)],fill="#0b3a49")
+        canvas.create_line(points,fill="#42eaff",width=2)
+        x,y=points[-1]
+        canvas.create_oval(x-3,y-3,x+3,y+3,fill="#ffbb5c",outline="")
+    canvas.create_text(right,bottom+3,anchor="ne",text="NOW",fill="#7daab9",font=(font[0],8))
+
 def show(name):
-    global interfaces
+    global interfaces, scope
     if name not in views:
         f=pane(center)
         if name=="Orbit":
@@ -146,7 +168,9 @@ def show(name):
                     tk.Label(month,text=str(day or ""),bg="#236274" if day==today.day else bg,
                              fg=ink,font=(font[0],14)).grid(row=row,column=col,sticky="nsew",padx=1,pady=1)
         else:
-            label(f,"NETWORK / INTERFACES",16)
+            scope=tk.Canvas(f,height=155,bg="#06141e",highlightthickness=0)
+            scope.pack(fill="x",padx=9,pady=5)
+            label(f,"NETWORK INTERFACES",10)
             interfaces=ttk.Treeview(f,columns=("name","state","rx","tx"),
                                     show="headings",height=7,style="Lab.Treeview")
             for key,title,width in [("name","DEVICE",110),("state","STATE",82),
@@ -210,6 +234,7 @@ def update():
             del history[:-40]
             deltas=[max(0,b-a)/max(.001,t2-t1)/1024
                     for (t1,a),(t2,b) in zip(history,history[1:])]
+            draw_scope(scope,deltas)
             if deltas:
                 rate.config(text=f"{deltas[-1]:.1f} KiB/s combined")
             graph.delete("all")
